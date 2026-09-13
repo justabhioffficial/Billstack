@@ -31,7 +31,8 @@ public class CorsConfig {
                 }
             }
         }
-        // Ensure Netlify, Vercel, Localhost, and wildcard patterns are explicitly allowed
+        // Ensure Cloudflare Pages, Netlify, Vercel, Localhost, and wildcard patterns are explicitly allowed
+        patterns.add("https://*.pages.dev");
         patterns.add("https://*.netlify.app");
         patterns.add("https://mybillstack.netlify.app");
         patterns.add("http://localhost:*");

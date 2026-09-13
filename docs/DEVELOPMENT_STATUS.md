@@ -4,7 +4,7 @@
 
 ### 📌 System Architecture & Configuration
 - **Backend**: Spring Boot 3.3.4 (Java 21/23) running on Render ([https://mybillstack.onrender.com](https://mybillstack.onrender.com)) & Local ([http://localhost:8080](http://localhost:8080)).
-- **Web Frontend**: React 18 + TypeScript + Vite running on Netlify ([https://mybillstack.netlify.app](https://mybillstack.netlify.app)) & Local ([http://localhost:5173](http://localhost:5173)).
+- **Web Frontend**: React 18 + TypeScript + Vite configured for Cloudflare Pages ([wrangler.jsonc](file:///c:/all%20codes/cu%20projects%20sem%206/munna/onebanc%20Assingment/complete%20java%20%20interview%20ready%20files/billstack/frontend/wrangler.jsonc) & [public/_redirects](file:///c:/all%20codes/cu%20projects%20sem%206/munna/onebanc%20Assingment/complete%20java%20%20interview%20ready%20files/billstack/frontend/public/_redirects)) & Local ([http://localhost:5173](http://localhost:5173)).
 - **Mobile Frontend**: React Native 0.76 + Expo 52 + TypeScript in `/mobile` connecting to Spring Boot REST API (`/api/v1`).
 - **Database**: MySQL 8.0 running on Render with Flyway Schema Migrations (`V1__initial_schema.sql` to `V4__growth_referrals_monetization_seo.sql`) and H2 in-memory dev mode.
 - **OCR Engine**: PyPDF2 Vector Extractor (PDFs) + EasyOCR PyTorch + OpenCV CLAHE Contrast Engine.

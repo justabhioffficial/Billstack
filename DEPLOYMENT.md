@@ -59,10 +59,28 @@ Your repository is connected to:
    RAZORPAY_KEY_SECRET=<YOUR_SECRET>
    ```
 
-### Step 3: Deploy Frontend (Vercel / Netlify)
-1. Go to [Vercel](https://vercel.com).
-2. Import repository `justabhioffficial/Billstack`.
-3. Set Framework Preset to **Vite**.
-4. Set Root Directory to `frontend`.
-5. Click **Deploy**!
+### Step 3: Deploy Frontend (Netlify / Cloudflare Pages)
+
+#### Option A: Netlify Deployment
+1. Log in to [Netlify](https://app.netlify.com).
+2. Click **Add new site** > **Import an existing project**.
+3. Select GitHub repository `justabhioffficial/Billstack`.
+4. Set **Base directory** to `frontend`.
+5. Set **Build command** to `npm run build`.
+6. Set **Publish directory** to `dist`.
+7. Click **Deploy site**! Netlify will automatically apply configuration rules from `frontend/netlify.toml`.
+
+#### Option B: Cloudflare Pages Deployment
+1. Go to [Cloudflare Dashboard](https://dash.cloudflare.com) > **Workers & Pages**.
+2. Click **Create Application** > **Pages** > **Connect to Git**.
+3. Select repository `justabhioffficial/Billstack`.
+4. Set Framework Preset to **Vite**.
+5. Set Root Directory to `frontend`.
+6. Build Command: `npm run build`
+7. Output Directory: `dist`
+8. Alternatively, deploy directly from CLI:
+   ```bash
+   cd frontend
+   npm run deploy:cf
+   ```
 
