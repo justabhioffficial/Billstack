@@ -39,7 +39,7 @@ billstack:
     h2-console-enabled: ${H2_CONSOLE_ENABLED:false}
     swagger-enabled: ${SWAGGER_ENABLED:false}
     cors:
-      allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:3000,https://*.pages.dev,https://*.netlify.app,https://mybillstack.netlify.app}
+      allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:3000,https://dhanvarya-604b9.web.app,https://dhanvarya-604b9.firebaseapp.com,https://*.pages.dev,https://*.netlify.app,https://mybillstack.netlify.app}
   storage:
     type: ${STORAGE_TYPE:local}
     local-dir: ${STORAGE_LOCAL_DIR:uploads}
