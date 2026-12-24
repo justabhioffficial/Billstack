@@ -20,7 +20,9 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -40,6 +42,7 @@ public class ReceiptService {
     private final CategorizationService categorizationService;
     private final UsageLimitService usageLimitService;
     private final ReferralService referralService;
+    private final TransactionTemplate txTemplate;
 
     private static final Set<String> ALLOWED_MIME_TYPES = new HashSet<>(Arrays.asList(
             "image/jpeg", "image/png", "image/jpg", "application/pdf"
@@ -53,7 +56,8 @@ public class ReceiptService {
             OCRService ocrService,
             CategorizationService categorizationService,
             UsageLimitService usageLimitService,
-            ReferralService referralService
+            ReferralService referralService,
+            PlatformTransactionManager transactionManager
     ) {
         this.receiptRepository = receiptRepository;
         this.receiptFieldRepository = receiptFieldRepository;
@@ -63,9 +67,9 @@ public class ReceiptService {
         this.categorizationService = categorizationService;
         this.usageLimitService = usageLimitService;
         this.referralService = referralService;
+        this.txTemplate = new TransactionTemplate(transactionManager);
     }
 
-    @Transactional
     public ReceiptDto uploadAndProcessReceipt(MultipartFile file, String userId, String source) {
         // 1. Validate File
         if (file.isEmpty()) {
@@ -84,82 +88,109 @@ public class ReceiptService {
         // Validate File Signature / Magic Bytes
         validateMagicBytes(file);
 
-        // 2. Check Monthly Usage Limit
+        // 2. Check & increment monthly usage in its own short REQUIRES_NEW transaction (releases DB lock immediately!)
         usageLimitService.checkAndIncrementUsage(userId);
 
         // 3. Store File securely
-        String fileKey = storageService.store(file, userId);
-
-        // 4. Create Initial Receipt Record
-        Receipt receipt = new Receipt();
-        receipt.setUserId(userId);
-        receipt.setFileKey(fileKey);
-        receipt.setOriginalFilename(file.getOriginalFilename() != null ? file.getOriginalFilename() : "receipt");
-        receipt.setMimeType(mimeType);
-        receipt.setFileSize(file.getSize());
-        receipt.setSource(source != null ? source : "WEB");
-        receipt.setOcrStatus("PROCESSING");
-        receipt.setBusiness(true);
-        receipt = receiptRepository.save(receipt);
-
-        // 5. OCR Processing & Field Extraction
-        try (InputStream stream = storageService.loadAsResource(fileKey)) {
-            OcrResultDto ocrResult = ocrService.processReceipt(stream, receipt.getOriginalFilename());
-
-            receipt.setVendorName(ocrResult.getVendorName());
-            receipt.setReceiptDate(ocrResult.getReceiptDate());
-            receipt.setTotalAmount(ocrResult.getTotalAmount());
-            receipt.setTaxAmount(ocrResult.getTaxAmount());
-            receipt.setCurrency(ocrResult.getCurrency());
-            receipt.setReceiptNumber(ocrResult.getReceiptNumber());
-            receipt.setPaymentMode(ocrResult.getPaymentMode());
-            receipt.setOcrRawText(ocrResult.getRawText());
-            receipt.setOverallConfidence(ocrResult.getOverallConfidence());
-
-            // Categorization Engine
-            String categoryId = categorizationService.categorizeVendor(userId, ocrResult.getVendorName());
-            receipt.setCategoryId(categoryId);
-
-            // Determine Processing Status
-            if (ocrResult.getOverallConfidence() != null && ocrResult.getOverallConfidence().doubleValue() < 80.0
-                || ocrResult.getTotalAmount() == null || ocrResult.getVendorName() == null) {
-                receipt.setOcrStatus("NEEDS_REVIEW");
-            } else {
-                receipt.setOcrStatus("COMPLETED");
-            }
-
-            // Save Extracted Fields
-            if (ocrResult.getFieldConfidences() != null) {
-                for (Map.Entry<String, BigDecimal> entry : ocrResult.getFieldConfidences().entrySet()) {
-                    ReceiptField field = new ReceiptField(
-                            receipt.getId(),
-                            entry.getKey(),
-                            getFieldVal(receipt, entry.getKey()),
-                            entry.getValue()
-                    );
-                    receiptFieldRepository.save(field);
-                }
-            }
-
-            // Check duplicate receipt in this month after OCR extraction
-            checkForDuplicateReceipt(userId, receipt.getId(), receipt.getReceiptNumber(), receipt.getVendorName(), receipt.getTotalAmount(), receipt.getReceiptDate());
-
-        } catch (BadRequestException ex) {
-            storageService.delete(fileKey);
-            receiptRepository.delete(receipt);
+        final String fileKey;
+        try {
+            fileKey = storageService.store(file, userId);
+        } catch (RuntimeException ex) {
+            usageLimitService.decrementUsage(userId);
             throw ex;
-        } catch (Exception ex) {
-            receipt.setOcrStatus("FAILED");
         }
 
-        receipt = receiptRepository.save(receipt);
-        
+        // 4. Persist initial PROCESSING receipt record in a short transaction (no lock held during OCR!)
+        final String originalFilename = file.getOriginalFilename() != null ? file.getOriginalFilename() : "receipt";
+        final String finalMimeType = mimeType;
+        final long fileSize = file.getSize();
+        final String finalSource = source != null ? source : "WEB";
+
+        Receipt initialReceipt = txTemplate.execute(status -> {
+            Receipt r = new Receipt();
+            r.setUserId(userId);
+            r.setFileKey(fileKey);
+            r.setOriginalFilename(originalFilename);
+            r.setMimeType(finalMimeType);
+            r.setFileSize(fileSize);
+            r.setSource(finalSource);
+            r.setOcrStatus("PROCESSING");
+            r.setBusiness(true);
+            return receiptRepository.save(r);
+        });
+
+        // 5. Run OCR COMPLETELY OUTSIDE any database transaction or row lock
+        OcrResultDto ocrResult = null;
+        Exception ocrException = null;
+        try (InputStream stream = storageService.loadAsResource(fileKey)) {
+            ocrResult = ocrService.processReceipt(stream, originalFilename);
+        } catch (Exception ex) {
+            ocrException = ex;
+        }
+
+        // 6. Save extracted fields, run categorization & duplicate check in a short transaction
+        final OcrResultDto finalOcr = ocrResult;
+        final Exception finalOcrEx = ocrException;
+        Receipt savedReceipt;
+        try {
+            savedReceipt = txTemplate.execute(status -> {
+                Receipt r = receiptRepository.findById(initialReceipt.getId())
+                        .orElse(initialReceipt);
+
+                if (finalOcrEx != null || finalOcr == null) {
+                    r.setOcrStatus("FAILED");
+                    return receiptRepository.save(r);
+                }
+
+                r.setVendorName(finalOcr.getVendorName());
+                r.setReceiptDate(finalOcr.getReceiptDate());
+                r.setTotalAmount(finalOcr.getTotalAmount());
+                r.setTaxAmount(finalOcr.getTaxAmount());
+                r.setCurrency(finalOcr.getCurrency() != null ? finalOcr.getCurrency() : "INR");
+                r.setReceiptNumber(finalOcr.getReceiptNumber());
+                r.setPaymentMode(finalOcr.getPaymentMode());
+                r.setOcrRawText(finalOcr.getRawText());
+                r.setOverallConfidence(finalOcr.getOverallConfidence());
+
+                String categoryId = categorizationService.categorizeVendor(userId, finalOcr.getVendorName());
+                r.setCategoryId(categoryId);
+
+                if (finalOcr.getOverallConfidence() != null && finalOcr.getOverallConfidence().doubleValue() < 80.0
+                        || finalOcr.getTotalAmount() == null || finalOcr.getVendorName() == null
+                        || "Unknown Vendor".equalsIgnoreCase(finalOcr.getVendorName())) {
+                    r.setOcrStatus("NEEDS_REVIEW");
+                } else {
+                    r.setOcrStatus("COMPLETED");
+                }
+
+                if (finalOcr.getFieldConfidences() != null) {
+                    for (Map.Entry<String, BigDecimal> entry : finalOcr.getFieldConfidences().entrySet()) {
+                        ReceiptField field = new ReceiptField(
+                                r.getId(),
+                                entry.getKey(),
+                                getFieldVal(r, entry.getKey()),
+                                entry.getValue()
+                        );
+                        receiptFieldRepository.save(field);
+                    }
+                }
+
+                checkForDuplicateReceipt(userId, r.getId(), r.getReceiptNumber(), r.getVendorName(), r.getTotalAmount(), r.getReceiptDate());
+                return receiptRepository.save(r);
+            });
+        } catch (BadRequestException ex) {
+            storageService.delete(fileKey);
+            txTemplate.executeWithoutResult(status -> receiptRepository.deleteById(initialReceipt.getId()));
+            usageLimitService.decrementUsage(userId);
+            throw ex;
+        }
+
         // Trigger viral referral activation when user processes first valid receipt
         try {
             referralService.activateReferralIfEligible(userId);
         } catch (Exception ignored) {}
 
-        return mapToDto(receipt);
+        return mapToDto(savedReceipt);
     }
 
     @Transactional(readOnly = true)

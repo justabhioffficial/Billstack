@@ -35,7 +35,7 @@ export const AskBillStackPage: React.FC = () => {
         setResponse(res.data.data);
       }
     } catch (err) {
-      console.error('Ask BillStack query failed:', err);
+      console.error('Ask Dhanvarya query failed:', err);
     } finally {
       setLoading(false);
     }
@@ -57,7 +57,7 @@ export const AskBillStackPage: React.FC = () => {
                   <Sparkles className="w-6 h-6" />
                 </div>
                 <div>
-                  <h1 className="text-xl font-bold text-slate-900 tracking-tight">Ask BillStack</h1>
+                  <h1 className="text-xl font-bold text-slate-900 tracking-tight">Ask Dhanvarya</h1>
                   <p className="text-slate-500 text-xs mt-0.5 font-medium">Natural language financial search across all your expense records.</p>
                 </div>
               </div>

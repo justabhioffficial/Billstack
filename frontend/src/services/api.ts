@@ -1,4 +1,4 @@
-import axios from 'axios';
+import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { ApiResponse, AuthResponse, User, Receipt, PagedResponse, Category, CategorizationRule, MonthlyReport, Subscription, CheckoutResponse, AdminStats, MonthlyIntelligence, ExpenseHealth, VendorAnalytics, ExpenseAlert, UserNotificationPreferences, MonthlyReview, CaReview, AskQueryRequest, AskQueryResponse, Streak, UserMilestone, UserFeedback, CreateFeedbackRequest, AuditLog, HealthStatus, ReferralStats, FounderMetrics, WeeklySummary, CancelSubscriptionRequest } from '../types';
 
 const getApiBaseUrl = () => {
@@ -12,10 +12,28 @@ const getApiBaseUrl = () => {
   return '/api/v1';
 };
 
-const API_BASE_URL = getApiBaseUrl();
+export const API_BASE_URL = getApiBaseUrl();
+
+export const AUTH_EXPIRED_EVENT = 'billstack-auth-expired';
+
+const NO_REFRESH_PATHS = [
+  '/auth/login',
+  '/auth/firebase',
+  '/auth/register',
+  '/auth/refresh',
+  '/auth/forgot-password',
+  '/auth/reset-password',
+  '/auth/verify-registration-otp',
+  '/auth/request-login-otp',
+  '/auth/login-with-otp',
+  '/auth/resend-otp',
+  '/auth/change-password',
+  '/auth/logout',
+];
 
 export const api = axios.create({
   baseURL: API_BASE_URL,
+  timeout: 20000,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -27,7 +45,6 @@ api.interceptors.request.use(
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
-    // Prevent browser/CDN 304 stale caching for real-time updates
     config.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate';
     config.headers['Pragma'] = 'no-cache';
     config.headers['Expires'] = '0';
@@ -43,48 +60,115 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
+// Single-flight refresh token queue prevents race conditions across concurrent 401s
+let refreshPromise: Promise<AuthResponse> | null = null;
+
+function clearTokensAndNotify() {
+  localStorage.removeItem('billstack_token');
+  localStorage.removeItem('billstack_refresh_token');
+  window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT));
+}
+
 api.interceptors.response.use(
   (response) => response,
-  async (error) => {
-    if (error.response?.status === 401) {
+  async (error: AxiosError) => {
+    const originalRequest = error.config as (InternalAxiosRequestConfig & { _retry?: boolean }) | undefined;
+    const status = error.response?.status;
+    const reqUrl = originalRequest?.url || '';
+    const isAuthEndpoint = NO_REFRESH_PATHS.some((p) => reqUrl.includes(p));
+
+    if (status === 401 && originalRequest && !originalRequest._retry && !isAuthEndpoint) {
       const refreshToken = localStorage.getItem('billstack_refresh_token');
-      if (refreshToken && !error.config._retry) {
-        error.config._retry = true;
-        try {
-          const res = await axios.post<ApiResponse<AuthResponse>>(`${API_BASE_URL}/auth/refresh`, { refreshToken });
-          if (res.data.success) {
-            localStorage.setItem('billstack_token', res.data.data.accessToken);
-            localStorage.setItem('billstack_refresh_token', res.data.data.refreshToken);
-            error.config.headers.Authorization = `Bearer ${res.data.data.accessToken}`;
-            return axios(error.config);
-          }
-        } catch (e) {
-          localStorage.removeItem('billstack_token');
-          localStorage.removeItem('billstack_refresh_token');
-          window.location.href = '/login';
+      if (!refreshToken) {
+        clearTokensAndNotify();
+        return Promise.reject(error);
+      }
+
+      originalRequest._retry = true;
+      try {
+        if (!refreshPromise) {
+          refreshPromise = axios
+            .post<ApiResponse<AuthResponse>>(`${API_BASE_URL}/auth/refresh`, { refreshToken }, { timeout: 15000 })
+            .then((res) => {
+              if (!res.data?.success || !res.data.data?.accessToken) {
+                throw new Error('Token refresh failed');
+              }
+              return res.data.data;
+            })
+            .finally(() => {
+              refreshPromise = null;
+            });
         }
-      } else {
-        localStorage.removeItem('billstack_token');
-        localStorage.removeItem('billstack_refresh_token');
+
+        const refreshed = await refreshPromise;
+        localStorage.setItem('billstack_token', refreshed.accessToken);
+        localStorage.setItem('billstack_refresh_token', refreshed.refreshToken);
+        originalRequest.headers.Authorization = `Bearer ${refreshed.accessToken}`;
+        return api(originalRequest);
+      } catch (refreshError) {
+        clearTokensAndNotify();
+        return Promise.reject(refreshError);
       }
     }
+
     return Promise.reject(error);
   }
 );
+
+export const getErrorMessage = (err: any, fallback = 'Something went wrong. Please try again.'): string => {
+  if (err?.response?.data?.message) {
+    return err.response.data.message;
+  }
+  if (err?.code === 'ECONNABORTED') {
+    return 'Request timed out. Please check your connection and try again.';
+  }
+  if (err?.message === 'Network Error' || !err?.response) {
+    return 'Unable to reach the server. Please check your internet connection and try again.';
+  }
+  return fallback;
+};
+
+export const downloadBlobFile = (data: BlobPart, filename: string, mimeType?: string) => {
+  const blob = mimeType ? new Blob([data], { type: mimeType }) : new Blob([data]);
+  const url = window.URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.setAttribute('download', filename);
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+};
+
+export const fetchAuthenticatedFileBlobUrl = async (fileUrl: string): Promise<{ url: string; contentType: string }> => {
+  let normalized = fileUrl;
+  if (normalized.startsWith('/api/v1/')) {
+    normalized = normalized.slice('/api/v1'.length);
+  } else if (normalized.startsWith('api/v1/')) {
+    normalized = '/' + normalized.slice('api/v1/'.length);
+  }
+  const res = await api.get(normalized, { responseType: 'blob' });
+  const contentType = res.headers['content-type'] || res.data?.type || 'application/octet-stream';
+  const blob = new Blob([res.data], { type: contentType });
+  return { url: window.URL.createObjectURL(blob), contentType };
+};
 
 export const authApi = {
   register: (data: any) => api.post<ApiResponse<AuthResponse>>('/auth/register', data),
   verifyRegistrationOtp: (data: { email: string; otp: string }) => api.post<ApiResponse<AuthResponse>>('/auth/verify-registration-otp', data),
   resendOtp: (data: { email: string; purpose?: string }) => api.post<ApiResponse<void>>('/auth/resend-otp', data),
   login: (data: any) => api.post<ApiResponse<AuthResponse>>('/auth/login', data),
+  firebaseLogin: (data: { idToken: string; name?: string; businessType?: string; country?: string; currency?: string }) =>
+    api.post<ApiResponse<AuthResponse>>('/auth/firebase', data),
   requestLoginOtp: (data: { email: string }) => api.post<ApiResponse<void>>('/auth/request-login-otp', data),
   loginWithOtp: (data: { email: string; otp: string }) => api.post<ApiResponse<AuthResponse>>('/auth/login-with-otp', data),
   forgotPassword: (data: { email: string }) => api.post<ApiResponse<void>>('/auth/forgot-password', data),
   resetPassword: (data: { email: string; otp: string; newPassword: string }) => api.post<ApiResponse<void>>('/auth/reset-password', data),
   changePassword: (data: { currentPassword: string; newPassword: string }) => api.post<ApiResponse<void>>('/auth/change-password', data),
-  logout: () => api.post<ApiResponse<void>>('/auth/logout'),
+  logout: (refreshToken?: string | null) => api.post<ApiResponse<void>>('/auth/logout', refreshToken ? { refreshToken } : {}),
   getCurrentUser: () => api.get<ApiResponse<User>>('/me'),
   updateUser: (data: any) => api.put<ApiResponse<User>>('/me', data),
+  deleteAccount: (data: { password: string }) => api.delete<ApiResponse<void>>('/me', { data }),
 };
 
 export const receiptApi = {
@@ -118,22 +202,6 @@ export const reportApi = {
 };
 
 export const exportApi = {
-  getExportCsvUrl: (startDate?: string, endDate?: string) => {
-    const token = localStorage.getItem('billstack_token');
-    let url = `${API_BASE_URL}/exports/receipts.csv?`;
-    if (token) url += `token=${encodeURIComponent(token)}&`;
-    if (startDate) url += `startDate=${startDate}&`;
-    if (endDate) url += `endDate=${endDate}&`;
-    return url;
-  },
-  getExportExcelUrl: (startDate?: string, endDate?: string) => {
-    const token = localStorage.getItem('billstack_token');
-    let url = `${API_BASE_URL}/exports/receipts.xlsx?`;
-    if (token) url += `token=${encodeURIComponent(token)}&`;
-    if (startDate) url += `startDate=${startDate}&`;
-    if (endDate) url += `endDate=${endDate}&`;
-    return url;
-  },
   downloadCsv: (startDate?: string, endDate?: string) =>
     api.get('/exports/receipts.csv', { params: { startDate, endDate }, responseType: 'blob' }),
   downloadExcel: (startDate?: string, endDate?: string) =>
@@ -197,6 +265,3 @@ export const gamificationApi = {
 export const askApi = {
   query: (data: AskQueryRequest) => api.post<ApiResponse<AskQueryResponse>>('/ask', data),
 };
-
-
-

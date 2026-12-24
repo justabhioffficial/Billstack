@@ -41,7 +41,7 @@ export const FounderDashboardPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col font-sans">
-      <SeoHead title="Founder & Executive Business Dashboard — BillStack" />
+      <SeoHead title="Founder & Executive Business Dashboard — Dhanvarya" />
       <Navbar />
 
       <div className="flex-1 flex max-w-7xl w-full mx-auto">

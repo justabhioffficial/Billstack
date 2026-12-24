@@ -1,5 +1,5 @@
 /**
- * BillStack Privacy-Friendly Analytics Service
+ * Dhanvarya Privacy-Friendly Analytics Service
  * Multi-provider support for Google Analytics 4 (GA4) & PostHog
  * Respects browser Do Not Track (DNT) settings and anonymizes IP addresses.
  */

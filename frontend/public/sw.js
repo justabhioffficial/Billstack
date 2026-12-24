@@ -1,5 +1,5 @@
-// BillStack PWA Service Worker for Mobile & Desktop Offline Capability
-const CACHE_NAME = 'billstack-v4.2.0';
+// Dhanvarya PWA Service Worker for Mobile & Desktop Offline Capability
+const CACHE_NAME = 'dhanvarya-v4.2.0';
 const STATIC_ASSETS = [
   '/',
   '/index.html',

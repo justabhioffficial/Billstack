@@ -1,4 +1,4 @@
-# BillStack REST API Specification
+# Dhanvarya REST API Specification
 
 All endpoints are prefixed with `/api/v1`.
 

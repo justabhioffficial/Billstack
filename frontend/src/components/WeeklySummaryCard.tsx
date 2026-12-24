@@ -31,7 +31,7 @@ export const WeeklySummaryCard: React.FC = () => {
   const handleDownloadWeeklyReport = () => {
     if (!weekly) return;
     const content = `================================================
-BILLSTACK — WEEKLY EXPENSE INTELLIGENCE DIGEST
+DHANVARYA — WEEKLY EXPENSE INTELLIGENCE DIGEST
 Week Period: ${weekly.weekStartDate} to ${weekly.weekEndDate}
 ================================================
 Weekly Total Spent: ₹${weekly.totalWeeklySpent.toLocaleString('en-IN')}
@@ -50,7 +50,7 @@ Generated on: ${new Date().toLocaleString()}
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `BillStack_Weekly_Digest_${weekly.weekStartDate}_to_${weekly.weekEndDate}.txt`;
+    link.download = `Dhanvarya_Weekly_Digest_${weekly.weekStartDate}_to_${weekly.weekEndDate}.txt`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -59,7 +59,7 @@ Generated on: ${new Date().toLocaleString()}
   return (
     <>
       <div className="bg-white rounded-xl border border-slate-200 shadow-xs relative overflow-hidden transition-all duration-300 group">
-        {/* BillStack Theme Watermark Background - Only inside this card */}
+        {/* Dhanvarya Theme Watermark Background - Only inside this card */}
         <div className="absolute inset-0 pointer-events-none opacity-[0.04] bg-[radial-gradient(#4f46e5_1px,transparent_1px)] [background-size:16px_16px]"></div>
         <div className="absolute -right-4 -bottom-4 pointer-events-none opacity-[0.05] text-indigo-900 flex items-center gap-1 font-black select-none">
           <Layers className="w-32 h-32 text-indigo-900" />
@@ -164,14 +164,14 @@ Generated on: ${new Date().toLocaleString()}
               <div className="w-44 h-44 bg-white p-2.5 border-2 border-indigo-200 rounded-2xl shadow-inner flex items-center justify-center">
                 <img
                   src={`https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(typeof window !== 'undefined' ? window.location.origin : 'http://localhost:5173')}`}
-                  alt="BillStack Mobile App QR Code"
+                  alt="Dhanvarya Mobile App QR Code"
                   className="w-full h-full object-contain"
                 />
               </div>
               <div className="text-center space-y-1">
                 <p className="text-xs font-bold text-slate-900">Scan with Phone Camera</p>
                 <p className="text-[11px] text-slate-500 max-w-xs">
-                  Instantly open BillStack on mobile, scan receipt photos, and sync weekly expense digests.
+                  Instantly open Dhanvarya on mobile, scan receipt photos, and sync weekly expense digests.
                 </p>
                 <p className="text-[10px] text-slate-400 font-mono pt-1">
                   Target: {typeof window !== 'undefined' ? window.location.origin : 'http://localhost:5173'}

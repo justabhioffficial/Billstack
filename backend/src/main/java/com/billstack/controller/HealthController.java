@@ -15,7 +15,7 @@ public class HealthController {
     public ResponseEntity<Map<String, Object>> healthCheck() {
         return ResponseEntity.ok(Map.of(
                 "status", "UP",
-                "service", "BillStack API",
+                "service", "Dhanvarya API",
                 "timestamp", System.currentTimeMillis()
         ));
     }

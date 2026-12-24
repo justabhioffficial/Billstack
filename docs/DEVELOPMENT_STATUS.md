@@ -1,4 +1,4 @@
-# BillStack Development Status & Audit Log
+# Dhanvarya Development Status & Audit Log
 
 ## Current Status: Checkpoint 12 — V5 Web + Mobile Cross-Platform Expansion (VERIFIED & STABLE)
 
@@ -23,7 +23,7 @@
 | **Receipt List & Search** | Web, Android, iOS | `API READY` / `MOBILE READY` | Paginated API search by vendor name, invoice #, amount, OCR text. |
 | **Monthly Dashboard & Trends** | Web, Android, iOS | `API READY` / `MOBILE READY` | MoM totals, receipt counts, organization score, recent activity. |
 | **Vendor Intelligence** | Web, Android, iOS | `API READY` / `MOBILE READY` | Vendor-level aggregations, spending shares, current vs previous month. |
-| **Ask BillStack Financial Copilot**| Web, Android, iOS | `API READY` / `MOBILE READY` | Natural-language query translation via `/api/v1/ask` with 0 financial hallucination. |
+| **Ask Dhanvarya Financial Copilot**| Web, Android, iOS | `API READY` / `MOBILE READY` | Natural-language query translation via `/api/v1/ask` with 0 financial hallucination. |
 | **CSV & Excel Export** | Web, Android, iOS | `API READY` / `MOBILE READY` | Authenticated Blob download & direct query param `?token=...` support. |
 | **Responsive Web Navigation** | Web (Mobile/Tablet/Desktop)| `WEB READY` | 3-bars (☰ Menu) hamburger button & slide-over toggleable sidebar on all viewports. |
 | **1. Core Authentication & DB** | PASS | User registration, Login, JWT access/refresh token rotation, Password hashing, H2/MySQL Flyway migration. |
@@ -47,7 +47,7 @@
 | **19. Expense Completeness** | PASS | Tracked expense coverage % and estimated missing vendor frequency. |
 | **20. Smart Monthly Summary Email** | PASS | Notification preferences schema and email review triggers. |
 | **21. Milestones & Streaks** | PASS | Automated milestone badges (1st receipt, 10, 50, 100, etc.) and consecutive weekly/monthly streaks. |
-| **22. Ask BillStack NLP Query Engine** | PASS | Natural-language query translator mapping prompts to structured SQL/JPA queries with zero financial hallucination. |
+| **22. Ask Dhanvarya NLP Query Engine** | PASS | Natural-language query translator mapping prompts to structured SQL/JPA queries with zero financial hallucination. |
 | **23. System Health Monitoring** | PASS | Live status check of Database, OCR Engine, Storage, and Payment Gateway with health metrics (`/api/v1/admin/health`). |
 | **24. Security Audit Logging** | PASS | `audit_logs` table tracking security events, admin actions, and authentication with IP address and request IDs (`AuditService.java`). |
 | **25. Product Analytics & Funnel** | PASS | Activation funnel metrics (Registration → First Upload → Retention) and feature event tracking (`ProductAnalyticsService.java`). |

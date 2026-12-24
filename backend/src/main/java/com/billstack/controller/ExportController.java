@@ -30,7 +30,7 @@ public class ExportController {
             @AuthenticationPrincipal UserPrincipal currentUser
     ) {
         ByteArrayInputStream is = exportService.exportToCsv(currentUser.getId(), startDate, endDate);
-        String filename = "billstack_expenses_" + (startDate != null ? startDate : "all") + ".csv";
+        String filename = "dhanvarya_expenses_" + (startDate != null ? startDate : "all") + ".csv";
 
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
@@ -45,7 +45,7 @@ public class ExportController {
             @AuthenticationPrincipal UserPrincipal currentUser
     ) {
         ByteArrayInputStream is = exportService.exportToExcel(currentUser.getId(), startDate, endDate);
-        String filename = "billstack_expenses_" + (startDate != null ? startDate : "all") + ".xlsx";
+        String filename = "dhanvarya_expenses_" + (startDate != null ? startDate : "all") + ".xlsx";
 
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")

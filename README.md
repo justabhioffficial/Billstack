@@ -1,8 +1,8 @@
-# BillStack — Production-Ready SaaS Application
+# Dhanvarya — Production-Ready SaaS Application
 
 > **"Turn photos and digital bills into clean, organized, tax-ready expense reports."**
 
-BillStack is a production-ready expense management SaaS application designed for Indian freelancers, creators, and solo professionals.
+Dhanvarya is a production-ready expense management SaaS application designed for Indian freelancers, creators, and solo professionals.
 
 ---
 

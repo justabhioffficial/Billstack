@@ -33,7 +33,7 @@ export const AskBillStackScreen: React.FC = () => {
     <View style={styles.container}>
       <View style={styles.header}>
         <Sparkles size={20} color="#7C3AED" />
-        <Text style={styles.headerTitle}>Ask BillStack Financial Copilot</Text>
+        <Text style={styles.headerTitle}>Ask Dhanvarya Financial Copilot</Text>
       </View>
 
       <ScrollView style={styles.chatArea} contentContainerStyle={styles.chatContent}>

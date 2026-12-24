@@ -5,16 +5,16 @@ import { Footer } from '../../components/Footer';
 export const FaqPage: React.FC = () => {
   const faqs = [
     {
-      q: "Is BillStack an accounting software?",
-      a: "No. BillStack is a receipt tracking and expense organization tool. It simplifies digitizing bills, extracting text via OCR, tagging expenses, and exporting spreadsheets for personal tracking or sharing with your Chartered Accountant (CA)."
+      q: "Is Dhanvarya an accounting software?",
+      a: "No. Dhanvarya is a receipt tracking and expense organization tool. It simplifies digitizing bills, extracting text via OCR, tagging expenses, and exporting spreadsheets for personal tracking or sharing with your Chartered Accountant (CA)."
     },
     {
       q: "How accurate is the OCR data extraction?",
       a: "Our OCR engine achieves high accuracy on clear digital receipts and printed tax invoices (such as Swiggy, Uber, AWS, Airtel, Reliance Digital). However, because thermal prints can fade or be noisy, we always prompt you to review low-confidence extracted data."
     },
     {
-      q: "Can I use BillStack on my mobile phone?",
-      a: "Yes! BillStack is fully mobile responsive. You can open BillStack in your mobile web browser and snap photos of physical bills directly using your phone camera."
+      q: "Can I use Dhanvarya on my mobile phone?",
+      a: "Yes! Dhanvarya is fully mobile responsive. You can open Dhanvarya in your mobile web browser and snap photos of physical bills directly using your phone camera."
     },
     {
       q: "What formats can I export my expenses into?",
@@ -37,7 +37,7 @@ export const FaqPage: React.FC = () => {
       <main className="flex-1 py-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto space-y-8">
         <div className="text-center space-y-3">
           <h1 className="text-4xl font-bold text-slate-900">Frequently Asked Questions</h1>
-          <p className="text-slate-600 text-base">Everything you need to know about BillStack.</p>
+          <p className="text-slate-600 text-base">Everything you need to know about Dhanvarya.</p>
         </div>
 
         <div className="space-y-4">

@@ -7,8 +7,9 @@ import { UploadModal } from '../../components/UploadModal';
 import { Badge } from '../../components/Badge';
 import { reportApi, receiptApi, alertApi, gamificationApi, intelligenceApi } from '../../services/api';
 import { MonthlyReport, Receipt, ExpenseAlert, Streak, ExpenseHealth } from '../../types';
-import { IndianRupee, Briefcase, User as UserIcon, Receipt as ReceiptIcon, ArrowUpRight, Plus, PieChart as PieIcon, TrendingUp, Calendar, RefreshCw, Sparkles, AlertTriangle, ShieldCheck, Flame, X, Store, FileCheck, Calculator, ChevronDown, Zap } from 'lucide-react';
+import { IndianRupee, Briefcase, User as UserIcon, Receipt as ReceiptIcon, ArrowUpRight, Plus, PieChart as PieIcon, TrendingUp, Calendar, Clock, RefreshCw, Sparkles, AlertTriangle, ShieldCheck, Flame, X, Store, FileCheck, Calculator, ChevronDown, Zap } from 'lucide-react';
 import { ResponsiveContainer, PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, Tooltip, Legend } from 'recharts';
+import { getCurrentYearMonth, getRecentMonths, formatMonthLabel, formatLiveDateTime } from '../../utils/dateUtils';
 
 
 export const DashboardPage: React.FC = () => {
@@ -17,19 +18,22 @@ export const DashboardPage: React.FC = () => {
   const [alerts, setAlerts] = useState<ExpenseAlert[]>([]);
   const [streak, setStreak] = useState<Streak | null>(null);
   const [health, setHealth] = useState<ExpenseHealth | null>(null);
-  const [selectedMonth, setSelectedMonth] = useState<string>('2026-09');
+  const [now, setNow] = useState<Date>(() => new Date());
+  const [selectedMonth, setSelectedMonth] = useState<string>(() => getCurrentYearMonth());
   const [isLoading, setIsLoading] = useState(true);
   const [isUploadOpen, setIsUploadOpen] = useState(false);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
 
-  const monthsList = [
-    { label: 'Sep 2026', value: '2026-09' },
-    { label: 'Aug 2026', value: '2026-08' },
-    { label: 'Jul 2026', value: '2026-07' },
-    { label: 'Jun 2026', value: '2026-06' },
-    { label: 'May 2026', value: '2026-05' },
-    { label: 'Apr 2026', value: '2026-04' },
-  ];
+  // Live 1-second local clock (updates date/month automatically at midnight)
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setNow(new Date());
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const currentYearMonth = getCurrentYearMonth(now);
+  const monthsList = getRecentMonths(12, now);
 
   const loadDashboardData = async (monthStr: string = selectedMonth) => {
     setIsLoading(true);
@@ -75,24 +79,35 @@ export const DashboardPage: React.FC = () => {
           {/* Header & Quick Action */}
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-4 sm:p-5 rounded-xl border border-slate-200 shadow-xs">
             <div>
-              <h1 className="text-2xl font-extrabold text-slate-900 flex items-center gap-2">
+              <h1 className="text-2xl font-extrabold text-slate-900 flex items-center gap-2 flex-wrap">
                 Expense Overview
                 <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-brand-50 text-brand-700 border border-brand-200">
-                  {selectedMonth}
+                  {formatMonthLabel(selectedMonth)}
                 </span>
               </h1>
-              <p className="text-xs text-slate-500 mt-0.5">Track, categorize and inspect past 6-month expenses</p>
+              <p className="text-xs text-slate-500 mt-0.5 flex items-center gap-1.5 flex-wrap">
+                <Clock className="w-3.5 h-3.5 text-slate-400" />
+                <span className="font-medium text-slate-600 tabular-nums">{formatLiveDateTime(now)}</span>
+                <span className="text-slate-300">|</span>
+                <span>Track, categorize and inspect real-time expenses</span>
+              </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
-              {/* Month Selector Dropdown / Pills */}
+              {/* Quick Month Selector Dropdown */}
               <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-lg border border-slate-200">
                 <Calendar className="w-3.5 h-3.5 text-slate-500 ml-1.5" />
                 <select
-                  value={selectedMonth}
-                  onChange={(e) => setSelectedMonth(e.target.value)}
+                  aria-label="Select month"
+                  value={monthsList.some((m) => m.value === selectedMonth) ? selectedMonth : ''}
+                  onChange={(e) => {
+                    if (e.target.value) setSelectedMonth(e.target.value);
+                  }}
                   className="bg-transparent text-xs font-bold text-slate-800 focus:outline-none cursor-pointer pr-2 py-1"
                 >
+                  {!monthsList.some((m) => m.value === selectedMonth) && (
+                    <option value="">{formatMonthLabel(selectedMonth)}</option>
+                  )}
                   {monthsList.map((m) => (
                     <option key={m.value} value={m.value}>
                       {m.label}
@@ -100,6 +115,18 @@ export const DashboardPage: React.FC = () => {
                   ))}
                 </select>
               </div>
+
+              {/* Real-Time Calendar Month Picker (jump to any month/year) */}
+              <input
+                type="month"
+                aria-label="Pick any calendar month"
+                value={selectedMonth}
+                max={currentYearMonth}
+                onChange={(e) => {
+                  if (e.target.value) setSelectedMonth(e.target.value);
+                }}
+                className="px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500 cursor-pointer"
+              />
 
               <button
                 onClick={() => setIsUploadOpen(true)}
@@ -222,7 +249,7 @@ export const DashboardPage: React.FC = () => {
                   <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-indigo-600 transition-colors" />
                 </Link>
 
-                {/* Card 3: Ask BillStack */}
+                {/* Card 3: Ask Dhanvarya */}
                 <Link
                   to="/ask"
                   className="bg-slate-50/80 p-4 rounded-xl border border-slate-200/80 hover:bg-white hover:border-indigo-300 hover:shadow-md transition-all flex items-center justify-between group"
@@ -232,7 +259,7 @@ export const DashboardPage: React.FC = () => {
                       <Sparkles className="w-5 h-5" />
                     </div>
                     <div>
-                      <div className="font-bold text-slate-900 text-sm">Ask BillStack</div>
+                      <div className="font-bold text-slate-900 text-sm">Ask Dhanvarya</div>
                       <div className="text-xs text-slate-500">Natural language expense search</div>
                     </div>
                   </div>

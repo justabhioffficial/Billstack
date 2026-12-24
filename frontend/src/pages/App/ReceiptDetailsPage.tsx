@@ -5,7 +5,7 @@ import { Sidebar } from '../../components/Sidebar';
 import { MobileNav } from '../../components/MobileNav';
 import { UploadModal } from '../../components/UploadModal';
 import { Badge } from '../../components/Badge';
-import { receiptApi, categoryApi } from '../../services/api';
+import { receiptApi, categoryApi, fetchAuthenticatedFileBlobUrl } from '../../services/api';
 import { Receipt, Category } from '../../types';
 import {
   ArrowLeft, Save, Trash2, ExternalLink, AlertCircle, CheckCircle2,
@@ -48,6 +48,7 @@ export const ReceiptDetailsPage: React.FC = () => {
   const [isDragging, setIsDragging] = useState(false);
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
   const [imageError, setImageError] = useState(false);
+  const [fileBlobUrl, setFileBlobUrl] = useState<string | null>(null);
 
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -86,6 +87,31 @@ export const ReceiptDetailsPage: React.FC = () => {
     };
     loadData();
   }, [id]);
+
+  useEffect(() => {
+    if (!receipt?.fileUrl) {
+      setFileBlobUrl(null);
+      return;
+    }
+    let active = true;
+    let createdUrl: string | null = null;
+    fetchAuthenticatedFileBlobUrl(receipt.fileUrl)
+      .then(({ url }) => {
+        if (active) {
+          createdUrl = url;
+          setFileBlobUrl(url);
+        } else {
+          window.URL.revokeObjectURL(url);
+        }
+      })
+      .catch(() => {
+        if (active) setImageError(true);
+      });
+    return () => {
+      active = false;
+      if (createdUrl) window.URL.revokeObjectURL(createdUrl);
+    };
+  }, [receipt?.fileUrl]);
 
   const handleZoomIn = () => setZoomLevel((prev) => Math.min(prev + 0.25, 4.0));
   const handleZoomOut = () => setZoomLevel((prev) => Math.max(prev - 0.25, 0.5));
@@ -312,11 +338,15 @@ export const ReceiptDetailsPage: React.FC = () => {
                 }`}
               >
                 {receipt.mimeType.includes('pdf') ? (
-                  <iframe
-                    src={receipt.fileUrl}
-                    className="w-full h-[480px] rounded bg-white"
-                    title="Receipt PDF"
-                  />
+                  fileBlobUrl ? (
+                    <iframe
+                      src={fileBlobUrl}
+                      className="w-full h-[480px] rounded bg-white"
+                      title="Receipt PDF"
+                    />
+                  ) : (
+                    <div className="text-xs text-slate-400">Loading document preview...</div>
+                  )
                 ) : imageError ? (
                   <div className="flex flex-col items-center gap-3 p-6 text-center text-slate-400">
                     <AlertCircle className="w-10 h-10 text-rose-500" />
@@ -324,15 +354,16 @@ export const ReceiptDetailsPage: React.FC = () => {
                       <p className="text-sm font-semibold text-slate-200">Unable to load image directly</p>
                       <p className="text-xs text-slate-400 mt-1">Click below to open the original stored file</p>
                     </div>
-                    <a
-                      href={receipt.fileUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs rounded-lg transition-colors flex items-center gap-1.5"
-                    >
-                      <ExternalLink className="w-3.5 h-3.5" />
-                      Open Full Document
-                    </a>
+                    {fileBlobUrl && (
+                      <a
+                        href={fileBlobUrl}
+                        download={receipt.originalFilename}
+                        className="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs rounded-lg transition-colors flex items-center gap-1.5"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        Download Full Document
+                      </a>
+                    )}
                   </div>
                 ) : (
                   <div
@@ -343,12 +374,16 @@ export const ReceiptDetailsPage: React.FC = () => {
                     }}
                     className="max-h-full flex items-center justify-center"
                   >
-                    <img
-                      src={receipt.fileUrl}
-                      alt={receipt.vendorName || 'Receipt'}
-                      onError={() => setImageError(true)}
-                      className="max-h-[480px] object-contain rounded shadow-2xl pointer-events-none"
-                    />
+                    {fileBlobUrl ? (
+                      <img
+                        src={fileBlobUrl}
+                        alt={receipt.vendorName || 'Receipt'}
+                        onError={() => setImageError(true)}
+                        className="max-h-[480px] object-contain rounded shadow-2xl pointer-events-none"
+                      />
+                    ) : (
+                      <div className="text-xs text-slate-400">Loading receipt preview...</div>
+                    )}
                   </div>
                 )}
               </div>
@@ -358,15 +393,16 @@ export const ReceiptDetailsPage: React.FC = () => {
                 <span>Filename: <strong className="text-slate-700">{receipt.originalFilename}</strong></span>
                 <div className="flex items-center gap-3">
                   <span>Size: <strong>{(receipt.fileSize / 1024).toFixed(1)} KB</strong></span>
-                  <a
-                    href={receipt.fileUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-brand-600 hover:underline flex items-center gap-1 font-semibold"
-                  >
-                    <Download className="w-3 h-3" />
-                    Full File
-                  </a>
+                  {fileBlobUrl && (
+                    <a
+                      href={fileBlobUrl}
+                      download={receipt.originalFilename}
+                      className="text-brand-600 hover:underline flex items-center gap-1 font-semibold"
+                    >
+                      <Download className="w-3 h-3" />
+                      Full File
+                    </a>
+                  )}
                 </div>
               </div>
             </div>

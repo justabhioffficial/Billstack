@@ -6,6 +6,7 @@ import { UploadModal } from '../../components/UploadModal';
 import { intelligenceApi } from '../../services/api';
 import { MonthlyIntelligence, ExpenseHealth } from '../../types';
 import { TrendingUp, TrendingDown, Clock, ShieldCheck, PieChart, Award } from 'lucide-react';
+import { getSelectableYears } from '../../utils/dateUtils';
 
 export const ExpenseIntelligencePage: React.FC = () => {
   const [intelligence, setIntelligence] = useState<MonthlyIntelligence | null>(null);
@@ -86,7 +87,7 @@ export const ExpenseIntelligencePage: React.FC = () => {
                 onChange={(e) => setSelectedYear(Number(e.target.value))}
                 className="px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm font-medium text-slate-700 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
               >
-                {[2024, 2025, 2026].map((y) => (
+                {getSelectableYears(4).map((y) => (
                   <option key={y} value={y}>
                     {y}
                   </option>

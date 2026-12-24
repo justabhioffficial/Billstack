@@ -1,6 +1,6 @@
-# BillStack Architecture Documentation
+# Dhanvarya Architecture Documentation
 
-BillStack is built as a **Modular Monolith** to maximize reliability, performance, and developer velocity for an MVP SaaS without microservice overhead.
+Dhanvarya is built as a **Modular Monolith** to maximize reliability, performance, and developer velocity for an MVP SaaS without microservice overhead.
 
 ```
                            ┌─────────────────────────────────────┐

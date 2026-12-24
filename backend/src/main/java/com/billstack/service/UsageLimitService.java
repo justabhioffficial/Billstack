@@ -7,6 +7,7 @@ import com.billstack.repository.MonthlyUsageRepository;
 import com.billstack.repository.SubscriptionRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
@@ -30,7 +31,7 @@ public class UsageLimitService {
         this.freePlanLimit = freePlanLimit;
     }
 
-    @Transactional
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void checkAndIncrementUsage(String userId) {
         String currentYearMonth = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyy-MM"));
 
@@ -63,7 +64,18 @@ public class UsageLimitService {
         }
 
         usage.setReceiptCount(usage.getReceiptCount() + 1);
-        monthlyUsageRepository.save(usage);
+        monthlyUsageRepository.saveAndFlush(usage);
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void decrementUsage(String userId) {
+        String currentYearMonth = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyy-MM"));
+        monthlyUsageRepository.findForUpdate(userId, currentYearMonth).ifPresent(usage -> {
+            if (usage.getReceiptCount() > 0) {
+                usage.setReceiptCount(usage.getReceiptCount() - 1);
+                monthlyUsageRepository.saveAndFlush(usage);
+            }
+        });
     }
 
     public int getCurrentMonthUsage(String userId) {

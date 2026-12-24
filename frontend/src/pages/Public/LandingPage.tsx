@@ -57,7 +57,7 @@ export const LandingPage: React.FC = () => {
             Stop keeping your business bills scattered across your phone, email and WhatsApp.
           </h2>
           <p className="text-slate-300 text-base max-w-2xl mx-auto">
-            Whether it's an Uber trip, Swiggy meal, Airtel bill, or AWS invoice — BillStack centralizes all your receipts in one secure place and prepares them for your CA.
+            Whether it's an Uber trip, Swiggy meal, Airtel bill, or AWS invoice — Dhanvarya centralizes all your receipts in one secure place and prepares them for your CA.
           </p>
         </div>
       </section>
@@ -66,7 +66,7 @@ export const LandingPage: React.FC = () => {
       <section id="how-it-works" className="py-20 px-4 sm:px-6 lg:px-8 bg-white border-b border-slate-200">
         <div className="max-w-7xl mx-auto">
           <div className="text-center max-w-3xl mx-auto mb-16">
-            <h2 className="text-3xl font-bold text-slate-900">How BillStack Works in 4 Simple Steps</h2>
+            <h2 className="text-3xl font-bold text-slate-900">How Dhanvarya Works in 4 Simple Steps</h2>
             <p className="mt-3 text-slate-600 text-base">From receipt photo to tax report in seconds.</p>
           </div>
 
@@ -80,7 +80,7 @@ export const LandingPage: React.FC = () => {
             <div className="p-6 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
               <div className="w-10 h-10 rounded-lg bg-brand-100 text-brand-600 flex items-center justify-center font-bold text-lg">2</div>
               <h3 className="font-bold text-slate-900 text-lg">OCR Extraction</h3>
-              <p className="text-slate-600 text-sm">BillStack automatically detects vendor, date, total amount, GST, and payment mode.</p>
+              <p className="text-slate-600 text-sm">Dhanvarya automatically detects vendor, date, total amount, GST, and payment mode.</p>
             </div>
 
             <div className="p-6 bg-slate-50 rounded-xl border border-slate-200 space-y-3">

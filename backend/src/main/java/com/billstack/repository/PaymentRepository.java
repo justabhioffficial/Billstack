@@ -11,5 +11,6 @@ import java.util.Optional;
 public interface PaymentRepository extends JpaRepository<Payment, String> {
     List<Payment> findByUserIdOrderByCreatedAtDesc(String userId);
     Optional<Payment> findByProviderOrderId(String providerOrderId);
+    boolean existsByProviderPaymentId(String providerPaymentId);
     long countByStatus(String status);
 }

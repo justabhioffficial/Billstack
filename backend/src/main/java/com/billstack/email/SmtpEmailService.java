@@ -5,13 +5,14 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Primary;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 @Service
+@ConditionalOnProperty(name = "billstack.email.provider", havingValue = "smtp")
 public class SmtpEmailService implements EmailService {
 
     private static final Logger log = LoggerFactory.getLogger(SmtpEmailService.class);
@@ -29,13 +30,13 @@ public class SmtpEmailService implements EmailService {
     @Async
     public void sendOtpEmail(String toEmail, String otpCode, String purpose) {
         log.info("Sending OTP Email via SMTP to: {} for purpose: {}", toEmail, purpose);
-        String subject = "BillStack Security Verification OTP Code";
+        String subject = "Dhanvarya Security Verification OTP Code";
         String htmlBody = """
             <!DOCTYPE html>
             <html>
             <body style="font-family:sans-serif; background:#f8fafc; padding:24px;">
               <div style="max-width:500px; margin:0 auto; background:#ffffff; border:1px solid #e2e8f0; border-radius:12px; padding:24px;">
-                <h3 style="color:#0f172a;">BillStack Verification Code</h3>
+                <h3 style="color:#0f172a;">Dhanvarya Verification Code</h3>
                 <p>Your verification OTP code for %s is:</p>
                 <div style="background:#f1f5f9; padding:16px; font-family:monospace; font-size:24px; font-weight:bold; text-align:center; border-radius:6px; letter-spacing:4px; color:#4f46e5;">
                   %s
@@ -52,7 +53,7 @@ public class SmtpEmailService implements EmailService {
     @Async
     public void sendWelcomeEmail(String toEmail, String name) {
         log.info("Sending Welcome Email to: {}", toEmail);
-        String subject = "Welcome to BillStack — Your AI Expense Management Workspace";
+        String subject = "Welcome to Dhanvarya — Your AI Expense Management Workspace";
 
         String htmlBody = """
             <!DOCTYPE html>
@@ -71,28 +72,28 @@ public class SmtpEmailService implements EmailService {
             <body>
               <div class="container">
                 <div class="header">
-                  <h1 style="margin:0; font-size:24px; font-weight:800;">Welcome to BillStack</h1>
+                  <h1 style="margin:0; font-size:24px; font-weight:800;">Welcome to Dhanvarya</h1>
                   <p style="margin:8px 0 0 0; color:#c7d2fe; font-size:14px;">Automated Receipt OCR & AI Expense Intelligence</p>
                 </div>
                 <div class="body">
                   <p>Hi <strong>%s</strong>,</p>
-                  <p>Welcome to BillStack! Your account has been registered successfully. You now have access to real-time expense tracking, automated vendor categorizations, and CA audit exports.</p>
+                  <p>Welcome to Dhanvarya! Your account has been registered successfully. You now have access to real-time expense tracking, automated vendor categorizations, and CA audit exports.</p>
                   
                   <div style="background:#eef2ff; border-left:4px solid #4f46e5; padding:16px; margin:20px 0; border-radius:6px;">
                     <strong style="color:#1e1b4b;">Quick Start Checklist:</strong>
                     <ul style="margin:8px 0 0 0; padding-left:20px; color:#3730a3;">
                       <li>Scan or upload your first receipt bill</li>
                       <li>Check your automated category insights</li>
-                      <li>Download the BillStack Mobile PWA for instant receipt scanning</li>
+                      <li>Download the Dhanvarya Mobile PWA for instant receipt scanning</li>
                     </ul>
                   </div>
 
                   <p style="text-align:center; margin-top: 24px;">
-                    <a href="https://app.billstack.app" class="btn">Open BillStack Dashboard</a>
+                    <a href="https://app.billstack.app" class="btn">Open Dhanvarya Dashboard</a>
                   </p>
                 </div>
                 <div class="footer">
-                  © 2026 BillStack Inc. • Smart Expense SaaS
+                  © 2026 Dhanvarya Inc. • Smart Expense SaaS
                 </div>
               </div>
             </body>
@@ -106,7 +107,7 @@ public class SmtpEmailService implements EmailService {
     @Async
     public void sendPasswordResetEmail(String toEmail, String resetToken) {
         log.info("Sending Password Reset Email to: {}", toEmail);
-        String subject = "Reset Your BillStack Account Password";
+        String subject = "Reset Your Dhanvarya Account Password";
 
         String htmlBody = """
             <!DOCTYPE html>
@@ -131,7 +132,7 @@ public class SmtpEmailService implements EmailService {
     @Async
     public void sendPaymentConfirmationEmail(String toEmail, String plan, String amount) {
         log.info("Sending Payment Confirmation Email to: {} for Plan: {}", toEmail, plan);
-        String subject = "BillStack Payment Receipt — " + plan + " Plan Activated";
+        String subject = "Dhanvarya Payment Receipt — " + plan + " Plan Activated";
 
         String htmlBody = """
             <!DOCTYPE html>
@@ -139,7 +140,7 @@ public class SmtpEmailService implements EmailService {
             <body style="font-family:sans-serif; background:#f8fafc; padding:24px;">
               <div style="max-width:520px; margin:0 auto; background:#ffffff; border:1px solid #e2e8f0; border-radius:12px; padding:28px;">
                 <h2 style="color:#4f46e5; margin-top:0;">Payment Confirmed!</h2>
-                <p>Thank you for subscribing to BillStack <strong>%s Plan</strong>.</p>
+                <p>Thank you for subscribing to Dhanvarya <strong>%s Plan</strong>.</p>
                 <div style="background:#f8fafc; border:1px solid #e2e8f0; padding:16px; border-radius:8px; margin:16px 0;">
                   <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
                     <span style="color:#64748b;">Plan:</span>
@@ -163,7 +164,7 @@ public class SmtpEmailService implements EmailService {
     @Async
     public void sendMonthlyReportSummaryEmail(String toEmail, String month, String totalSpent) {
         log.info("Sending Monthly Report Email to: {} for {}", toEmail, month);
-        String subject = "BillStack Financial Summary — " + month;
+        String subject = "Dhanvarya Financial Summary — " + month;
 
         String htmlBody = """
             <!DOCTYPE html>
@@ -188,7 +189,7 @@ public class SmtpEmailService implements EmailService {
     @Async
     public void sendWeeklyDigestEmail(String toEmail, String name, String summaryContent) {
         log.info("Sending Weekly Digest Email to: {}", toEmail);
-        String subject = "BillStack Weekly Expense Intelligence Digest";
+        String subject = "Dhanvarya Weekly Expense Intelligence Digest";
 
         String htmlBody = """
             <!DOCTYPE html>
@@ -215,7 +216,7 @@ public class SmtpEmailService implements EmailService {
                   <div class="digest-box">%s</div>
                 </div>
                 <div class="footer">
-                  Sent automatically by BillStack Digest Engine
+                  Sent automatically by Dhanvarya Digest Engine
                 </div>
               </div>
             </body>

@@ -69,7 +69,7 @@ export const LoginScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
         <View style={styles.logoBox}>
           <Receipt size={32} color="#FFFFFF" />
         </View>
-        <Text style={styles.title}>BillStack</Text>
+        <Text style={styles.title}>Dhanvarya</Text>
         <Text style={styles.subtitle}>Sign in to access your expenses</Text>
       </View>
 

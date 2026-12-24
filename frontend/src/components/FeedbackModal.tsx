@@ -67,7 +67,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
             </div>
             <div>
               <h3 className="font-semibold text-slate-900 dark:text-white">Share Your Feedback</h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Help us improve BillStack</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Help us improve Dhanvarya</p>
             </div>
           </div>
           <button
@@ -84,7 +84,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
             <CheckCircle className="w-12 h-12 text-emerald-500 mx-auto animate-bounce" />
             <h4 className="font-semibold text-slate-900 dark:text-white text-lg">Thank You!</h4>
             <p className="text-sm text-slate-600 dark:text-slate-300">
-              Your feedback has been received. Our team continuously reviews user input to polish BillStack.
+              Your feedback has been received. Our team continuously reviews user input to polish Dhanvarya.
             </p>
           </div>
         ) : (

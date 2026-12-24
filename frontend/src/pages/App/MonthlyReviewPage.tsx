@@ -7,6 +7,7 @@ import { monthlyReviewApi } from '../../services/api';
 import { MonthlyReview } from '../../types';
 import { FileCheck, AlertCircle, CheckCircle2, Calculator } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { getSelectableYears } from '../../utils/dateUtils';
 
 export const MonthlyReviewPage: React.FC = () => {
   const [review, setReview] = useState<MonthlyReview | null>(null);
@@ -79,7 +80,7 @@ export const MonthlyReviewPage: React.FC = () => {
                 onChange={(e) => setSelectedYear(Number(e.target.value))}
                 className="px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm font-medium text-slate-700 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
               >
-                {[2024, 2025, 2026].map((y) => (
+                {getSelectableYears(4).map((y) => (
                   <option key={y} value={y}>
                     {y}
                   </option>

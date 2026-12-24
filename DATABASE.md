@@ -1,4 +1,4 @@
-# BillStack Database Schema Documentation
+# Dhanvarya Database Schema Documentation
 
 ## Running with MySQL 8.x
 

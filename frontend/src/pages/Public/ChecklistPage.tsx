@@ -17,7 +17,7 @@ export const ChecklistPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col font-sans">
       <SeoHead
-        title="Receipt Organization & CA Compliance Checklist — BillStack"
+        title="Receipt Organization & CA Compliance Checklist — Dhanvarya"
         description="A simple 5-step checklist for Indian freelancers and small businesses to organize receipts for CA tax audit readiness."
       />
       <Navbar />
@@ -50,14 +50,14 @@ export const ChecklistPage: React.FC = () => {
         <div className="bg-gradient-to-r from-indigo-600 to-purple-600 rounded-2xl p-6 text-white text-center space-y-3 shadow-md">
           <h3 className="text-xl font-bold">Automate This Checklist with CA Review Mode</h3>
           <p className="text-xs text-indigo-100 max-w-md mx-auto">
-            BillStack's built-in CA Review engine scans every uploaded receipt for missing GST, dates, or vendor names automatically.
+            Dhanvarya's built-in CA Review engine scans every uploaded receipt for missing GST, dates, or vendor names automatically.
           </p>
           <div className="pt-2">
             <Link
               to="/register"
               className="inline-flex items-center gap-2 px-6 py-2.5 bg-white text-indigo-700 hover:bg-indigo-50 font-bold text-xs rounded-xl shadow transition"
             >
-              Get Started with BillStack <ArrowRight className="w-4 h-4" />
+              Get Started with Dhanvarya <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
         </div>

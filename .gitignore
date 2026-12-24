@@ -17,6 +17,15 @@ Thumbs.db
 # Log files
 *.log
 
+# Environment files & secrets
+.env
+.env.local
+.env.*.local
+frontend/.env
+frontend/.env.local
+frontend/.env.*.local
+backend/.env
+
 # Database files
 backend/data/
 *.mv.db

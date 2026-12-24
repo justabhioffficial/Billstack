@@ -58,7 +58,7 @@ export const AppDownloadModal: React.FC<AppDownloadModalProps> = ({ isOpen, onCl
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>BillStack App Launcher</title>
+  <title>Dhanvarya App Launcher</title>
   <link rel="manifest" href="${currentUrl}/manifest.json">
   <meta name="theme-color" content="#0f172a">
   <style>
@@ -115,11 +115,11 @@ export const AppDownloadModal: React.FC<AppDownloadModalProps> = ({ isOpen, onCl
 <body>
   <div class="card">
     <div class="logo">🧾</div>
-    <h2 style="margin:0 0 8px 0; font-size:22px;">BillStack SaaS App</h2>
+    <h2 style="margin:0 0 8px 0; font-size:22px;">Dhanvarya SaaS App</h2>
     <p style="color:#94a3b8; font-size: 14px; line-height: 1.5; margin:0;">
-      Opening your local BillStack Expense Management workspace...
+      Opening your local Dhanvarya Expense Management workspace...
     </p>
-    <a href="${currentUrl}" class="btn">Launch BillStack App</a>
+    <a href="${currentUrl}" class="btn">Launch Dhanvarya App</a>
   </div>
   <script>
     setTimeout(function() {
@@ -133,7 +133,7 @@ export const AppDownloadModal: React.FC<AppDownloadModalProps> = ({ isOpen, onCl
     const url = URL.createObjectURL(blob);
     const element = document.createElement('a');
     element.href = url;
-    element.download = "BillStack-App-Launcher.html";
+    element.download = "Dhanvarya-App-Launcher.html";
     document.body.appendChild(element);
     element.click();
     document.body.removeChild(element);
@@ -153,8 +153,8 @@ export const AppDownloadModal: React.FC<AppDownloadModalProps> = ({ isOpen, onCl
     if (navigator.share) {
       try {
         await navigator.share({
-          title: 'BillStack Expense Management',
-          text: 'Manage receipts, invoices, and AI financial digests with BillStack!',
+          title: 'Dhanvarya Expense Management',
+          text: 'Manage receipts, invoices, and AI financial digests with Dhanvarya!',
           url: currentUrl,
         });
       } catch (e) {
@@ -175,7 +175,7 @@ export const AppDownloadModal: React.FC<AppDownloadModalProps> = ({ isOpen, onCl
               <Smartphone className="w-6 h-6" />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-white">Get BillStack App</h2>
+              <h2 className="text-lg font-bold text-white">Get Dhanvarya App</h2>
               <p className="text-xs text-indigo-200">Available on Web, Android, iOS & Desktop</p>
             </div>
           </div>
@@ -193,7 +193,7 @@ export const AppDownloadModal: React.FC<AppDownloadModalProps> = ({ isOpen, onCl
           {downloadSuccess && (
             <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center space-x-2 text-emerald-800 text-xs font-semibold animate-fadeIn">
               <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-              <span>BillStack App Package downloaded! Open file to launch app window.</span>
+              <span>Dhanvarya App Package downloaded! Open file to launch app window.</span>
             </div>
           )}
 
@@ -262,7 +262,7 @@ export const AppDownloadModal: React.FC<AppDownloadModalProps> = ({ isOpen, onCl
                 <span>Scan QR Code to Open App</span>
               </div>
               <p className="text-[11px] text-slate-500 max-w-xs leading-relaxed">
-                Scan with mobile camera to open this BillStack server on your device.
+                Scan with mobile camera to open this Dhanvarya server on your device.
               </p>
               <div className="pt-1 flex items-center gap-2">
                 <button
@@ -281,7 +281,7 @@ export const AppDownloadModal: React.FC<AppDownloadModalProps> = ({ isOpen, onCl
             <div className="w-20 h-20 bg-white p-1.5 border border-slate-200 rounded-xl shrink-0 flex items-center justify-center shadow-xs">
               <img
                 src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(currentUrl)}`}
-                alt="BillStack Mobile App QR Code"
+                alt="Dhanvarya Mobile App QR Code"
                 className="w-full h-full object-contain rounded-md"
               />
             </div>

@@ -3,10 +3,11 @@ import { Navbar } from '../../components/Navbar';
 import { Sidebar } from '../../components/Sidebar';
 import { MobileNav } from '../../components/MobileNav';
 import { UploadModal } from '../../components/UploadModal';
-import { monthlyReviewApi, exportApi } from '../../services/api';
+import { monthlyReviewApi, exportApi, downloadBlobFile } from '../../services/api';
 import { CaReview } from '../../types';
 import { Download, CheckCircle, AlertTriangle, ArrowRight, ShieldCheck } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { getSelectableYears } from '../../utils/dateUtils';
 
 export const CAReviewPage: React.FC = () => {
   const [caReview, setCaReview] = useState<CaReview | null>(null);
@@ -31,6 +32,15 @@ export const CAReviewPage: React.FC = () => {
       console.error('Failed to load CA review data:', err);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleExportExcel = async () => {
+    try {
+      const res = await exportApi.downloadExcel();
+      downloadBlobFile(res.data, `dhanvarya_ca_package_${selectedYear}_${selectedMonth}.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    } catch (err) {
+      console.error('Excel export failed:', err);
     }
   };
 
@@ -91,18 +101,19 @@ export const CAReviewPage: React.FC = () => {
                 onChange={(e) => setSelectedYear(Number(e.target.value))}
                 className="px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm font-medium text-slate-700 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
               >
-                {[2024, 2025, 2026].map((y) => (
+                {getSelectableYears(4).map((y) => (
                   <option key={y} value={y}>
                     {y}
                   </option>
                 ))}
               </select>
-              <a
-                href={exportApi.getExportExcelUrl()}
+              <button
+                type="button"
+                onClick={handleExportExcel}
                 className="inline-flex items-center px-4 py-2 bg-emerald-600 text-white rounded-lg font-medium text-sm hover:bg-emerald-700 transition-colors shadow-sm"
               >
                 <Download className="w-4 h-4 mr-2" /> Export Excel Package
-              </a>
+              </button>
             </div>
           </div>
 

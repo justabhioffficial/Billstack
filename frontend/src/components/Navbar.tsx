@@ -32,7 +32,7 @@ export const Navbar: React.FC = () => {
                 </button>
               )}
               <Link to={isAuthenticated ? '/dashboard' : '/'} className="flex items-center gap-2.5 group">
-                <img src="/logo.png" alt="BillStack Logo" className="h-10 sm:h-12 max-h-12 w-auto object-contain" />
+                <img src="/logo.png" alt="Dhanvarya Logo" className="h-10 sm:h-12 max-h-12 w-auto object-contain" />
               </Link>
             </div>
 
@@ -53,7 +53,7 @@ export const Navbar: React.FC = () => {
                 type="button"
                 onClick={() => setIsDownloadOpen(true)}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 rounded-lg transition-all shadow-2xs"
-                title="Download BillStack App for Mobile & Desktop"
+                title="Download Dhanvarya App for Mobile & Desktop"
               >
                 <Download className="w-3.5 h-3.5 text-indigo-600" />
                 <span className="hidden xs:inline">Download App</span>

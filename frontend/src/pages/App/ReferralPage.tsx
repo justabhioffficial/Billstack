@@ -39,8 +39,8 @@ export const ReferralPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col font-sans">
       <SeoHead
-        title="Invite Friends & Earn Credits — BillStack Referrals"
-        description="Share BillStack with fellow freelancers and small businesses in India. Earn extra receipt OCR credits for every active referral."
+        title="Invite Friends & Earn Credits — Dhanvarya Referrals"
+        description="Share Dhanvarya with fellow freelancers and small businesses in India. Earn extra receipt OCR credits for every active referral."
       />
       <Navbar />
 
@@ -58,7 +58,7 @@ export const ReferralPage: React.FC = () => {
                 Invite Friends & Expand Your Receipt Allowance
               </h1>
               <p className="text-sm text-indigo-100">
-                Share BillStack with freelancers and business owners. When your friend uploads their 1st receipt, you both unlock <strong>10 bonus receipt credits</strong>.
+                Share Dhanvarya with freelancers and business owners. When your friend uploads their 1st receipt, you both unlock <strong>10 bonus receipt credits</strong>.
               </p>
 
               {/* Referral Link Box */}

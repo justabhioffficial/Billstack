@@ -31,7 +31,7 @@ export const OnboardingPage: React.FC = () => {
         {step === 1 ? (
           <>
             <div>
-              <h2 className="text-2xl font-bold text-slate-900">Welcome to BillStack, {user?.name}!</h2>
+              <h2 className="text-2xl font-bold text-slate-900">Welcome to Dhanvarya, {user?.name}!</h2>
               <p className="text-sm text-slate-600 mt-1">Let's set your default currency and business type.</p>
             </div>
 

@@ -30,6 +30,13 @@ spring:
     enabled: true
     baseline-on-migrate: true
 
+billstack:
+  jwt:
+    secret: ${JWT_SECRET:dev-only-local-jwt-secret-key-please-override-in-prod-minimum-64-chars-dhanvarya}
+  security:
+    h2-console-enabled: true
+    swagger-enabled: true
+
 logging:
   level:
     root: INFO

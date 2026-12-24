@@ -29,4 +29,8 @@ public interface OtpVerificationRepository extends JpaRepository<OtpVerification
     @Modifying(clearAutomatically = true)
     @Query("UPDATE OtpVerification o SET o.consumed = true WHERE LOWER(o.email) = LOWER(:email) AND o.purpose = :purpose AND o.consumed = false")
     void invalidatePreviousOtps(@Param("email") String email, @Param("purpose") String purpose);
+
+    @Modifying(clearAutomatically = true)
+    @Query("DELETE FROM OtpVerification o WHERE LOWER(o.email) = LOWER(:email)")
+    void deleteByEmailIgnoreCase(@Param("email") String email);
 }

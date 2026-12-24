@@ -1,4 +1,4 @@
-# BillStack Security Specification
+# Dhanvarya Security Specification
 
 ## 1. Authentication & Session Security
 - **Passwords**: Hashed with strong BCrypt rounds before persistence. Plaintext passwords are never stored or logged.

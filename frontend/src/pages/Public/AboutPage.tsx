@@ -10,7 +10,7 @@ export const AboutPage: React.FC = () => {
 
       <main className="flex-1 py-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto space-y-12">
         <div className="text-center space-y-4">
-          <h1 className="text-4xl font-bold text-slate-900">About BillStack</h1>
+          <h1 className="text-4xl font-bold text-slate-900">About Dhanvarya</h1>
           <p className="text-slate-600 text-lg max-w-2xl mx-auto">
             We are building simple financial clarity for Indian freelancers, creators, and solo business owners.
           </p>
@@ -19,10 +19,10 @@ export const AboutPage: React.FC = () => {
         <div className="bg-white p-8 rounded-2xl border border-slate-200 space-y-6 shadow-xs">
           <h2 className="text-2xl font-bold text-slate-900">Our Vision</h2>
           <p className="text-slate-700 leading-relaxed">
-            BillStack was born out of a simple frustration: independent workers lose thousands of rupees every year in eligible tax deductions simply because bills stay buried in WhatsApp chats, email attachments, and phone photo galleries.
+            Dhanvarya was born out of a simple frustration: independent workers lose thousands of rupees every year in eligible tax deductions simply because bills stay buried in WhatsApp chats, email attachments, and phone photo galleries.
           </p>
           <p className="text-slate-700 leading-relaxed">
-            Traditional accounting software is bloated, complicated, and requires formal bookkeeping knowledge. BillStack is deliberately NOT an ERP or accounting system. It is a streamlined expense vault and report generator built around one core action: <span className="font-semibold">Photo &rarr; OCR &rarr; Clean Expense Report</span>.
+            Traditional accounting software is bloated, complicated, and requires formal bookkeeping knowledge. Dhanvarya is deliberately NOT an ERP or accounting system. It is a streamlined expense vault and report generator built around one core action: <span className="font-semibold">Photo &rarr; OCR &rarr; Clean Expense Report</span>.
           </p>
         </div>
 

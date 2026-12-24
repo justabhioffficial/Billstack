@@ -1,4 +1,4 @@
-# BillStack Testing Guide
+# Dhanvarya Testing Guide
 
 ## 1. Backend Testing (JUnit 5 & Mockito)
 To execute backend unit and service tests:

@@ -16,7 +16,7 @@ export const ExpenseCalculatorPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col font-sans">
       <SeoHead
-        title="Business Expense & Tax Savings Estimator — BillStack"
+        title="Business Expense & Tax Savings Estimator — Dhanvarya"
         description="Estimate how much tax you can save by properly tracking business expenses as an Indian freelancer or small business."
       />
       <Navbar />
@@ -92,7 +92,7 @@ export const ExpenseCalculatorPage: React.FC = () => {
               to="/register"
               className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-md transition flex items-center justify-center gap-2"
             >
-              Capture All Deductions with BillStack <ArrowRight className="w-4 h-4" />
+              Capture All Deductions with Dhanvarya <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
         </div>

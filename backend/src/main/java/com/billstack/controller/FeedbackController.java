@@ -31,7 +31,7 @@ public class FeedbackController {
     ) {
         UserFeedbackDto dto = feedbackService.submitFeedback(currentUser.getId(), request);
         auditService.logAction(currentUser.getId(), "USER_FEEDBACK_SUBMITTED", dto.getId(), null, null, "SUCCESS", request.getFeedbackType());
-        return ResponseEntity.ok(ApiResponse.success(dto, "Feedback submitted successfully. Thank you for making BillStack better!"));
+        return ResponseEntity.ok(ApiResponse.success(dto, "Feedback submitted successfully. Thank you for making Dhanvarya better!"));
     }
 
     @GetMapping

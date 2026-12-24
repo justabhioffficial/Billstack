@@ -3,25 +3,19 @@ import { Navbar } from '../../components/Navbar';
 import { Sidebar } from '../../components/Sidebar';
 import { MobileNav } from '../../components/MobileNav';
 import { UploadModal } from '../../components/UploadModal';
-import { reportApi, exportApi } from '../../services/api';
+import { reportApi, exportApi, downloadBlobFile } from '../../services/api';
 import { MonthlyReport } from '../../types';
 import { BarChart3, Download, FileSpreadsheet, Calendar, PieChart as PieIcon, Store } from 'lucide-react';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip } from 'recharts';
+import { getCurrentYearMonth, getRecentMonths } from '../../utils/dateUtils';
 
 export const ReportsPage: React.FC = () => {
   const [report, setReport] = useState<MonthlyReport | null>(null);
-  const [month, setMonth] = useState(new Date().toISOString().substring(0, 7)); // YYYY-MM
+  const [month, setMonth] = useState(() => getCurrentYearMonth());
   const [isLoading, setIsLoading] = useState(true);
   const [isUploadOpen, setIsUploadOpen] = useState(false);
 
-  const monthsList = [
-    { label: 'Sep 2026', value: '2026-09' },
-    { label: 'Aug 2026', value: '2026-08' },
-    { label: 'Jul 2026', value: '2026-07' },
-    { label: 'Jun 2026', value: '2026-06' },
-    { label: 'May 2026', value: '2026-05' },
-    { label: 'Apr 2026', value: '2026-04' },
-  ];
+  const monthsList = getRecentMonths(12);
 
   const fetchReport = async () => {
     setIsLoading(true);
@@ -32,6 +26,24 @@ export const ReportsPage: React.FC = () => {
       }
     } catch (ignored) {}
     setIsLoading(false);
+  };
+
+  const handleExportCsv = async () => {
+    try {
+      const res = await exportApi.downloadCsv();
+      downloadBlobFile(res.data, `dhanvarya_expenses_${month}.csv`, 'text/csv');
+    } catch (err) {
+      console.error('CSV export failed:', err);
+    }
+  };
+
+  const handleExportExcel = async () => {
+    try {
+      const res = await exportApi.downloadExcel();
+      downloadBlobFile(res.data, `dhanvarya_expenses_${month}.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    } catch (err) {
+      console.error('Excel export failed:', err);
+    }
   };
 
   useEffect(() => {
@@ -61,20 +73,22 @@ export const ReportsPage: React.FC = () => {
                 onChange={(e) => setMonth(e.target.value)}
                 className="px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500 cursor-pointer"
               />
-              <a
-                href={exportApi.getExportCsvUrl()}
+              <button
+                type="button"
+                onClick={handleExportCsv}
                 className="inline-flex items-center gap-1.5 px-3 py-2 bg-white border border-slate-300 text-slate-700 font-semibold text-xs rounded-lg hover:bg-slate-50 transition-colors"
               >
                 <Download className="w-3.5 h-3.5" />
                 CSV
-              </a>
-              <a
-                href={exportApi.getExportExcelUrl()}
+              </button>
+              <button
+                type="button"
+                onClick={handleExportExcel}
                 className="inline-flex items-center gap-1.5 px-3 py-2 bg-brand-600 text-white font-semibold text-xs rounded-lg hover:bg-brand-700 shadow-sm transition-colors"
               >
                 <FileSpreadsheet className="w-3.5 h-3.5" />
                 Excel (.xlsx)
-              </a>
+              </button>
             </div>
           </div>
 

@@ -24,14 +24,13 @@ public class WebhookController {
             @RequestHeader(value = "X-Razorpay-Signature", required = false) String signature,
             @RequestHeader(value = "X-Razorpay-Event", required = false) String eventType
     ) {
-        log.info("Received Razorpay webhook event: {}", eventType);
-
-        if (signature != null && !paymentService.verifyWebhookSignature(payload, signature)) {
-            log.warn("Razorpay webhook signature verification failed!");
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Invalid signature");
+        // Strictly REQUIRE a valid HMAC-SHA256 webhook signature (never accept unsigned webhooks)
+        if (signature == null || signature.isBlank() || !paymentService.verifyWebhookSignature(payload, signature)) {
+            log.warn("Rejected Razorpay webhook with missing or invalid signature.");
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Invalid or missing signature");
         }
 
-        paymentService.handleWebhookEvent(eventType != null ? eventType : "payment.authorized", payload);
+        paymentService.handleWebhookEvent(eventType != null ? eventType : "unknown", payload);
         return ResponseEntity.ok("Webhook received");
     }
 }

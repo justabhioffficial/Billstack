@@ -5,7 +5,8 @@ import { Sidebar } from '../../components/Sidebar';
 import { MobileNav } from '../../components/MobileNav';
 import { UploadModal } from '../../components/UploadModal';
 import { Badge } from '../../components/Badge';
-import { receiptApi, categoryApi, exportApi } from '../../services/api';
+import { receiptApi, categoryApi, exportApi, downloadBlobFile } from '../../services/api';
+import { getCurrentDateString } from '../../utils/dateUtils';
 import { Receipt, Category } from '../../types';
 import { Search, Filter, Download, Plus, ChevronLeft, ChevronRight, FileSpreadsheet, Trash2 } from 'lucide-react';
 
@@ -69,30 +70,18 @@ export const ReceiptsPage: React.FC = () => {
   const handleExportCsv = async () => {
     try {
       const res = await exportApi.downloadCsv();
-      const url = window.URL.createObjectURL(new Blob([res.data]));
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', `billstack_expenses_${new Date().toISOString().split('T')[0]}.csv`);
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
+      downloadBlobFile(res.data, `dhanvarya_expenses_${getCurrentDateString()}.csv`, 'text/csv');
     } catch (e) {
-      window.open(exportApi.getExportCsvUrl(), '_blank');
+      console.error('CSV export failed:', e);
     }
   };
 
   const handleExportExcel = async () => {
     try {
       const res = await exportApi.downloadExcel();
-      const url = window.URL.createObjectURL(new Blob([res.data]));
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', `billstack_expenses_${new Date().toISOString().split('T')[0]}.xlsx`);
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
+      downloadBlobFile(res.data, `dhanvarya_expenses_${getCurrentDateString()}.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     } catch (e) {
-      window.open(exportApi.getExportExcelUrl(), '_blank');
+      console.error('Excel export failed:', e);
     }
   };
 

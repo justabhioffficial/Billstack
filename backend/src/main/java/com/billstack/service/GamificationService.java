@@ -62,7 +62,7 @@ public class GamificationService {
         long totalCount = receiptRepository.countByUserId(userId);
 
         if (totalCount >= 1) {
-            awardMilestoneIfNew(userId, "FIRST_RECEIPT", "First Receipt Organized", "Uploaded and processed your first expense receipt on BillStack.");
+            awardMilestoneIfNew(userId, "FIRST_RECEIPT", "First Receipt Organized", "Uploaded and processed your first expense receipt on Dhanvarya.");
         }
         if (totalCount >= 10) {
             awardMilestoneIfNew(userId, "TEN_RECEIPTS", "10 Receipts Milestone", "Successfully organized 10 receipts with verified expense data.");
@@ -71,7 +71,7 @@ public class GamificationService {
             awardMilestoneIfNew(userId, "FIFTY_RECEIPTS", "50 Receipts Organized", "Reached 50 organized receipts in your digital archive.");
         }
         if (totalCount >= 100) {
-            awardMilestoneIfNew(userId, "HUNDRED_RECEIPTS", "100 Receipts Organized", "Achieved 100 organized expense records on BillStack.");
+            awardMilestoneIfNew(userId, "HUNDRED_RECEIPTS", "100 Receipts Organized", "Achieved 100 organized expense records on Dhanvarya.");
         }
         if (totalCount >= 1000) {
             awardMilestoneIfNew(userId, "THOUSAND_RECEIPTS", "1,000 Power User", "Organized over 1,000 receipts in your business account.");

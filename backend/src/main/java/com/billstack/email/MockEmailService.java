@@ -14,7 +14,7 @@ public class MockEmailService implements EmailService {
 
     @Override
     public void sendWelcomeEmail(String toEmail, String name) {
-        log.info("[EMAIL MOCK] Welcome to BillStack sent to {} ({})", name, toEmail);
+        log.info("[EMAIL MOCK] Welcome to Dhanvarya sent to {} ({})", name, toEmail);
     }
 
     @Override

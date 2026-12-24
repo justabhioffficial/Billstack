@@ -1,6 +1,7 @@
 package com.billstack.controller;
 
 import com.billstack.common.ApiResponse;
+import com.billstack.common.exception.BadRequestException;
 import com.billstack.dto.CheckoutResponseDto;
 import com.billstack.dto.SubscriptionDto;
 import com.billstack.entity.Subscription;
@@ -20,6 +21,9 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/v1/subscription")
 public class SubscriptionController {
+
+    private static final BigDecimal MONTHLY_PRICE_INR = new BigDecimal("99.00");
+    private static final BigDecimal YEARLY_PRICE_INR = new BigDecimal("999.00");
 
     private final SubscriptionRepository subscriptionRepository;
     private final UserRepository userRepository;
@@ -59,29 +63,54 @@ public class SubscriptionController {
 
     @PostMapping("/checkout")
     public ResponseEntity<ApiResponse<CheckoutResponseDto>> createCheckoutOrder(
-            @RequestBody Map<String, String> body,
+            @RequestBody(required = false) Map<String, String> body,
             @AuthenticationPrincipal UserPrincipal currentUser
     ) {
         User user = userRepository.findById(currentUser.getId()).orElseThrow();
-        String plan = body.getOrDefault("plan", "PRO");
-        BigDecimal amount = "YEARLY".equalsIgnoreCase(body.get("billingCycle")) ? new BigDecimal("999.00") : new BigDecimal("99.00");
+        String requestedPlan = body != null ? body.getOrDefault("plan", "PRO") : "PRO";
+        if (!"PRO".equalsIgnoreCase(requestedPlan)) {
+            throw new BadRequestException("Invalid subscription plan requested.");
+        }
 
-        CheckoutResponseDto checkout = paymentService.createOrder(user, plan, amount);
+        String billingCycle = body != null ? body.getOrDefault("billingCycle", "MONTHLY") : "MONTHLY";
+        BigDecimal amount;
+        if ("YEARLY".equalsIgnoreCase(billingCycle)) {
+            amount = YEARLY_PRICE_INR;
+        } else if ("MONTHLY".equalsIgnoreCase(billingCycle)) {
+            amount = MONTHLY_PRICE_INR;
+        } else {
+            throw new BadRequestException("Invalid billing cycle. Choose MONTHLY or YEARLY.");
+        }
+
+        CheckoutResponseDto checkout = paymentService.createOrder(user, "PRO", amount);
         return ResponseEntity.ok(ApiResponse.success(checkout, "Order created successfully"));
     }
 
     @PostMapping("/verify")
     public ResponseEntity<ApiResponse<SubscriptionDto>> verifyPayment(
-            @RequestBody Map<String, String> payload,
+            @RequestBody(required = false) Map<String, String> payload,
             @AuthenticationPrincipal UserPrincipal currentUser
     ) {
+        if (payload == null) {
+            throw new BadRequestException("Payment verification details are required.");
+        }
         String orderId = payload.get("razorpay_order_id");
         String paymentId = payload.get("razorpay_payment_id");
         String signature = payload.get("razorpay_signature");
 
+        if (orderId == null || orderId.isBlank()
+                || paymentId == null || paymentId.isBlank()
+                || signature == null || signature.isBlank()) {
+            return ResponseEntity.badRequest().body(ApiResponse.error(
+                    "Missing payment verification fields (order ID, payment ID, or signature).",
+                    "PAYMENT_VERIFICATION_FAILED"));
+        }
+
         boolean isValid = paymentService.verifyPaymentSignature(orderId, paymentId, signature);
         if (!isValid) {
-            return ResponseEntity.badRequest().body(ApiResponse.error("Invalid payment signature verification failed", "PAYMENT_VERIFICATION_FAILED"));
+            return ResponseEntity.badRequest().body(ApiResponse.error(
+                    "Payment signature verification failed. Subscription was not activated.",
+                    "PAYMENT_VERIFICATION_FAILED"));
         }
 
         User user = userRepository.findById(currentUser.getId()).orElseThrow();
@@ -90,15 +119,18 @@ public class SubscriptionController {
         int usageCount = usageLimitService.getCurrentMonthUsage(currentUser.getId());
         int limit = usageLimitService.getMonthlyLimit(currentUser.getId());
 
-        return ResponseEntity.ok(ApiResponse.success(SubscriptionDto.fromEntity(activatedSub, usageCount, limit), "Pro Subscription activated successfully!"));
+        return ResponseEntity.ok(ApiResponse.success(
+                SubscriptionDto.fromEntity(activatedSub, usageCount, limit),
+                "Pro Subscription activated successfully!"));
     }
 
     @PostMapping("/cancel")
     public ResponseEntity<ApiResponse<SubscriptionDto>> cancelSubscription(
-            @RequestBody com.billstack.dto.CancelSubscriptionRequest request,
+            @RequestBody(required = false) com.billstack.dto.CancelSubscriptionRequest request,
             @AuthenticationPrincipal UserPrincipal currentUser
     ) {
-        Subscription sub = subscriptionRepository.findByUserId(currentUser.getId()).orElseThrow();
+        Subscription sub = subscriptionRepository.findByUserId(currentUser.getId())
+                .orElseThrow(() -> new BadRequestException("No active subscription found."));
         String oldPlan = sub.getPlan();
         sub.setPlan("FREE");
         sub.setStatus("CANCELLED");
@@ -106,8 +138,8 @@ public class SubscriptionController {
 
         com.billstack.entity.SubscriptionCancellation cancellation = new com.billstack.entity.SubscriptionCancellation(
                 currentUser.getId(),
-                request.getReason() != null ? request.getReason() : "OTHER",
-                request.getFeedback(),
+                request != null && request.getReason() != null ? request.getReason() : "OTHER",
+                request != null ? request.getFeedback() : null,
                 oldPlan
         );
         cancellationRepository.save(cancellation);
@@ -115,7 +147,8 @@ public class SubscriptionController {
         int usageCount = usageLimitService.getCurrentMonthUsage(currentUser.getId());
         int limit = usageLimitService.getMonthlyLimit(currentUser.getId());
 
-        return ResponseEntity.ok(ApiResponse.success(SubscriptionDto.fromEntity(sub, usageCount, limit), "Subscription cancelled. You have been placed on the Free tier."));
+        return ResponseEntity.ok(ApiResponse.success(
+                SubscriptionDto.fromEntity(sub, usageCount, limit),
+                "Subscription cancelled. You have been placed on the Free tier."));
     }
 }
-

@@ -31,7 +31,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenUpload }) => {
     { to: '/vendors', label: 'Vendor Intelligence', icon: Store },
     { to: '/monthly-review', label: 'Executive Review', icon: FileCheck },
     { to: '/ca-review', label: 'CA Checklist', icon: Calculator },
-    { to: '/ask', label: 'Ask BillStack', icon: Sparkles },
+    { to: '/ask', label: 'Ask Dhanvarya', icon: Sparkles },
     { to: '/referrals', label: 'Refer & Earn', icon: Gift },
     { to: '/reports', label: 'Reports & Analytics', icon: BarChart3 },
     { to: '/categories', label: 'Categories & Rules', icon: Tags },
@@ -119,7 +119,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenUpload }) => {
               {/* Header with Title & Hide 3-bars / Close Button */}
               <div className="flex items-center justify-between pb-3 border-b border-slate-200">
                 <div className="flex items-center gap-2">
-                  <img src="/logo.png" alt="BillStack Logo" className="h-10 sm:h-12 w-auto object-contain" />
+                  <img src="/logo.png" alt="Dhanvarya Logo" className="h-10 sm:h-12 w-auto object-contain" />
                 </div>
                 <button
                   onClick={() => setIsMobileOpen(false)}

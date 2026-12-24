@@ -1,4 +1,4 @@
-# BillStack Product Specification & Launch Roadmap
+# Dhanvarya Product Specification & Launch Roadmap
 
 > **Product Vision**: "Turn photos and digital bills into clean, organized, tax-ready expense reports."
 

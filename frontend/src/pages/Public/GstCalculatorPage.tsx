@@ -40,7 +40,7 @@ export const GstCalculatorPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col font-sans">
       <SeoHead
-        title="Free Online GST Calculator (India) — Calculate CGST, SGST & IGST | BillStack"
+        title="Free Online GST Calculator (India) — Calculate CGST, SGST & IGST | Dhanvarya"
         description="Free GST Calculator for freelancers and small businesses in India. Calculate exclusive and inclusive GST amounts with CGST & SGST breakdown instantly."
       />
       <Navbar />
@@ -164,7 +164,7 @@ export const GstCalculatorPage: React.FC = () => {
         <div className="bg-indigo-600 rounded-2xl p-6 sm:p-8 text-white flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="space-y-1 text-center sm:text-left">
             <h3 className="font-bold text-lg">Automate Your GST Expense Tracking</h3>
-            <p className="text-xs text-indigo-100">Upload your bills and let BillStack automatically extract GST rates and amounts in seconds.</p>
+            <p className="text-xs text-indigo-100">Upload your bills and let Dhanvarya automatically extract GST rates and amounts in seconds.</p>
           </div>
           <Link
             to="/register"

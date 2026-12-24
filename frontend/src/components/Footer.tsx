@@ -10,7 +10,7 @@ export const Footer: React.FC = () => {
           {/* Brand Col */}
           <div className="space-y-3">
             <div className="flex items-center gap-2 text-white">
-              <img src="/logo.png" alt="BillStack Logo" className="h-10 sm:h-12 w-auto object-contain bg-white/90 p-1 rounded-md" />
+              <img src="/logo.png" alt="Dhanvarya Logo" className="h-10 sm:h-12 w-auto object-contain bg-white/90 p-1 rounded-md" />
             </div>
             <p className="text-xs text-slate-400 leading-relaxed">
               Turn photos and digital bills into clean, organized, tax-ready expense reports. Designed specifically for Indian freelancers and solo professionals.
@@ -44,13 +44,13 @@ export const Footer: React.FC = () => {
           <div>
             <h4 className="text-sm font-semibold text-white mb-3">Important Notice</h4>
             <p className="text-[11px] text-slate-400 leading-relaxed">
-              BillStack is an expense organization and receipt tracking application. BillStack is not an accounting firm or tax advisory service. Please review extracted records prior to submitting tax filings.
+              Dhanvarya is an expense organization and receipt tracking application. Dhanvarya is not an accounting firm or tax advisory service. Please review extracted records prior to submitting tax filings.
             </p>
           </div>
         </div>
 
         <div className="pt-8 border-t border-slate-800 flex flex-col sm:flex-row justify-between items-center text-xs text-slate-500">
-          <p>© {new Date().getFullYear()} BillStack Technologies. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} Dhanvarya Technologies. All rights reserved.</p>
           <p className="mt-2 sm:mt-0">Built for Indian Freelancers & Independent Professionals</p>
         </div>
       </div>

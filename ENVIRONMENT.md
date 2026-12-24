@@ -1,4 +1,4 @@
-# BillStack Environment Variables Reference
+# Dhanvarya Environment Variables Reference
 
 Create a `.env` file or export these environment variables in your deployment environment.
 

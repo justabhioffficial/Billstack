@@ -47,7 +47,7 @@ export const CancelSubscriptionModal: React.FC<CancelSubscriptionModalProps> = (
             </div>
             <div>
               <h3 className="font-semibold text-slate-900 dark:text-white">Cancel Plan</h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Tell us how we can make BillStack better</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Tell us how we can make Dhanvarya better</p>
             </div>
           </div>
           <button onClick={onClose} className="p-1 text-slate-400 hover:text-slate-600 rounded-lg">

@@ -17,10 +17,10 @@ public class OpenApiConfig {
         final String securitySchemeName = "bearerAuth";
         return new OpenAPI()
                 .info(new Info()
-                        .title("BillStack REST API")
+                        .title("Dhanvarya REST API")
                         .version("1.0.0")
-                        .description("Production-ready API for BillStack — Turn receipts into clean, tax-ready expense reports.")
-                        .contact(new Contact().name("BillStack Support").email("support@billstack.app")))
+                        .description("Production-ready API for Dhanvarya — Turn receipts into clean, tax-ready expense reports.")
+                        .contact(new Contact().name("Dhanvarya Support").email("support@billstack.app")))
                 .addSecurityItem(new SecurityRequirement().addList(securitySchemeName))
                 .components(new Components()
                         .addSecuritySchemes(securitySchemeName,

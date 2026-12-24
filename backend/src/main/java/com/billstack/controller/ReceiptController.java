@@ -90,15 +90,30 @@ public class ReceiptController {
     @GetMapping("/files/{userId}/{filename}")
     public ResponseEntity<InputStreamResource> viewReceiptFile(
             @PathVariable String userId,
-            @PathVariable String filename
+            @PathVariable String filename,
+            @AuthenticationPrincipal UserPrincipal currentUser
     ) {
+        if (currentUser == null) {
+            throw new org.springframework.security.access.AccessDeniedException("Authentication required.");
+        }
+        boolean isAdmin = currentUser.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
+        if (!isAdmin && !userId.equals(currentUser.getId())) {
+            throw new org.springframework.security.access.AccessDeniedException("You do not have permission to access this file.");
+        }
+        if (userId.contains("..") || userId.contains("/") || userId.contains("\\")
+                || filename.contains("..") || filename.contains("/") || filename.contains("\\") || filename.contains("\0")) {
+            throw new com.billstack.common.exception.BadRequestException("Invalid file path.");
+        }
+
         String fileKey = userId + "/" + filename;
         InputStream is = storageService.loadAsResource(fileKey);
-        
-        String mimeType = "image/jpeg";
-        if (filename.endsWith(".pdf")) mimeType = "application/pdf";
-        else if (filename.endsWith(".png")) mimeType = "image/png";
-        else if (filename.endsWith(".svg")) mimeType = "image/svg+xml";
+
+        String mimeType = "application/octet-stream";
+        String lower = filename.toLowerCase();
+        if (lower.endsWith(".pdf")) mimeType = "application/pdf";
+        else if (lower.endsWith(".png")) mimeType = "image/png";
+        else if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) mimeType = "image/jpeg";
 
         byte[] data;
         try {
@@ -111,8 +126,16 @@ public class ReceiptController {
             data = new byte[0];
         }
 
-        return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + filename + "\"")
+        String safeFilename = filename.replaceAll("[^a-zA-Z0-9._-]", "_");
+        String disposition = "image/svg+xml".equals(mimeType) ? "attachment" : "inline";
+
+        var builder = ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, disposition + "; filename=\"" + safeFilename + "\"")
+                .header("X-Content-Type-Options", "nosniff");
+        if ("image/svg+xml".equals(mimeType)) {
+            builder.header("Content-Security-Policy", "sandbox");
+        }
+        return builder
                 .contentType(MediaType.parseMediaType(mimeType))
                 .body(new InputStreamResource(new java.io.ByteArrayInputStream(data)));
     }

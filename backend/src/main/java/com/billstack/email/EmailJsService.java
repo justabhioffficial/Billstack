@@ -3,7 +3,8 @@ package com.billstack.email;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Primary;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.core.env.Environment;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -12,48 +13,65 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 
 @Service
-@Primary
+@ConditionalOnProperty(name = "billstack.email.provider", havingValue = "emailjs", matchIfMissing = true)
 public class EmailJsService implements EmailService {
 
     private static final Logger logger = LoggerFactory.getLogger(EmailJsService.class);
 
-    @Value("${emailjs.service_id:service_zfp3r8v}")
+    @Value("${emailjs.service_id:}")
     private String serviceId;
 
-    @Value("${emailjs.template_id:template_u6mt7c3}")
+    @Value("${emailjs.template_id:}")
     private String templateId;
 
-    @Value("${emailjs.user_id:Y3j9_ZBMDfTDd6LWa}")
+    @Value("${emailjs.user_id:}")
     private String userId;
 
-    @Value("${emailjs.accessToken:q_hUIWS2mmPPeynaaHXWS}")
+    @Value("${emailjs.accessToken:}")
     private String accessToken;
 
     private final RestTemplate restTemplate;
+    private final Environment environment;
 
-    public EmailJsService() {
+    public EmailJsService(Environment environment) {
+        this.environment = environment;
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
         requestFactory.setConnectTimeout(3000);
         requestFactory.setReadTimeout(3000);
         this.restTemplate = new RestTemplate(requestFactory);
     }
 
+    private boolean isDevProfile() {
+        return Arrays.asList(environment.getActiveProfiles()).contains("dev");
+    }
+
+    private boolean isConfigured() {
+        return serviceId != null && !serviceId.isBlank()
+                && templateId != null && !templateId.isBlank()
+                && userId != null && !userId.isBlank();
+    }
+
     @Override
     @Async
     public void sendOtpEmail(String toEmail, String otpCode, String purpose) {
         String subject = switch (purpose) {
-            case "REGISTRATION_VERIFICATION" -> "Verify Your BillStack Account OTP";
-            case "LOGIN" -> "Your BillStack Login OTP";
-            case "PASSWORD_RESET" -> "Reset Your BillStack Password OTP";
-            default -> "Your BillStack Security Code";
+            case "REGISTRATION_VERIFICATION" -> "Verify Your Dhanvarya Account OTP";
+            case "LOGIN" -> "Your Dhanvarya Login OTP";
+            case "PASSWORD_RESET" -> "Reset Your Dhanvarya Password OTP";
+            default -> "Your Dhanvarya Security Code";
         };
 
-        String message = "Your BillStack verification code is: " + otpCode + ". This code expires in 10 minutes.";
-        logger.info("=== DISPATCHING OTP CODE === TO: {} | OTP: {} | PURPOSE: {} ===", toEmail, otpCode, purpose);
+        String message = "Your Dhanvarya verification code is: " + otpCode + ". This code expires in 10 minutes.";
+        if (isDevProfile()) {
+            logger.info("[DEV ONLY] OTP generated for purpose {} (code: {})", purpose, otpCode);
+        } else {
+            logger.info("Dispatching OTP email for purpose {}", purpose);
+        }
         sendEmailJsWithOtp(toEmail, subject, message, otpCode);
     }
 
@@ -62,14 +80,15 @@ public class EmailJsService implements EmailService {
     }
 
     private void sendEmailJsWithOtp(String toEmail, String subject, String messageContent, String otpCode) {
-        logger.info("[EmailJS] Sending email to: {} | Subject: {}", toEmail, subject);
+        if (!isConfigured()) {
+            logger.warn("[EmailJS] Email provider is not configured (set EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, EMAILJS_PUBLIC_KEY, EMAILJS_PRIVATE_KEY). Skipping remote dispatch.");
+            return;
+        }
 
         try {
             String url = "https://api.emailjs.com/api/v1.0/email/send";
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
-            headers.set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36");
-            headers.set("Origin", "https://app.billstack.app");
 
             Map<String, Object> templateParams = new HashMap<>();
             templateParams.put("email", toEmail);
@@ -95,40 +114,39 @@ public class EmailJsService implements EmailService {
 
             HttpEntity<Map<String, Object>> request = new HttpEntity<>(body, headers);
             restTemplate.postForEntity(url, request, String.class);
-            logger.info("[EmailJS] Email dispatched successfully to {}", toEmail);
+            logger.info("[EmailJS] Email dispatched successfully.");
         } catch (Exception e) {
-            logger.warn("[EmailJS] REST dispatch failed: {}. Logging email content locally for verification.", e.getMessage());
-            logger.info("=== EMAIL LOCAL LOG ===\nTO: {}\nSUBJECT: {}\nCONTENT: {}\n======================", toEmail, subject, messageContent);
+            logger.warn("[EmailJS] REST dispatch failed: {}", e.getMessage());
         }
     }
 
     @Override
     @Async
     public void sendWelcomeEmail(String toEmail, String name) {
-        sendEmailJs(toEmail, "Welcome to BillStack!", "Hi " + name + ", welcome to BillStack expense management!");
+        sendEmailJs(toEmail, "Welcome to Dhanvarya!", "Hi " + name + ", welcome to Dhanvarya expense management!");
     }
 
     @Override
     @Async
     public void sendPasswordResetEmail(String toEmail, String resetToken) {
-        sendEmailJs(toEmail, "BillStack Password Reset Request", "Your password reset code is: " + resetToken);
+        sendEmailJs(toEmail, "Dhanvarya Password Reset Request", "Your password reset code is: " + resetToken);
     }
 
     @Override
     @Async
     public void sendPaymentConfirmationEmail(String toEmail, String plan, String amount) {
-        sendEmailJs(toEmail, "BillStack Payment Confirmation", "Your payment for " + plan + " (₹" + amount + ") was received successfully.");
+        sendEmailJs(toEmail, "Dhanvarya Payment Confirmation", "Your payment for " + plan + " (₹" + amount + ") was received successfully.");
     }
 
     @Override
     @Async
     public void sendMonthlyReportSummaryEmail(String toEmail, String month, String totalSpent) {
-        sendEmailJs(toEmail, "BillStack Monthly Summary (" + month + ")", "Your total expense for " + month + " was ₹" + totalSpent);
+        sendEmailJs(toEmail, "Dhanvarya Monthly Summary (" + month + ")", "Your total expense for " + month + " was ₹" + totalSpent);
     }
 
     @Override
     @Async
     public void sendWeeklyDigestEmail(String toEmail, String name, String summaryContent) {
-        sendEmailJs(toEmail, "BillStack Weekly Digest", summaryContent);
+        sendEmailJs(toEmail, "Dhanvarya Weekly Digest", summaryContent);
     }
 }
