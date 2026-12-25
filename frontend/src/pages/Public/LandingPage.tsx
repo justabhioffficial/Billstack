@@ -9,6 +9,7 @@ export const LandingPage: React.FC = () => {
     <div className="min-h-screen bg-slate-50 flex flex-col font-sans">
       <Navbar />
 
+      <main className="flex-1">
       {/* HERO SECTION */}
       <section className="pt-16 pb-20 px-4 sm:px-6 lg:px-8 bg-white border-b border-slate-200">
         <div className="max-w-5xl mx-auto text-center">
@@ -231,7 +232,7 @@ export const LandingPage: React.FC = () => {
       <section className="py-16 px-4 sm:px-6 lg:px-8 bg-brand-600 text-white text-center">
         <div className="max-w-4xl mx-auto space-y-6">
           <h2 className="text-3xl font-bold">Ready to clean up your business expenses?</h2>
-          <p className="text-brand-100 text-base max-w-xl mx-auto">
+          <p className="text-white text-base max-w-xl mx-auto">
             Join hundreds of freelancers in India organizing their receipts and getting tax-ready.
           </p>
           <Link
@@ -242,6 +243,7 @@ export const LandingPage: React.FC = () => {
           </Link>
         </div>
       </section>
+      </main>
 
       <Footer />
     </div>

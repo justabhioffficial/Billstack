@@ -309,6 +309,7 @@ export const UploadModal: React.FC<UploadModalProps> = ({ isOpen, onClose, onSuc
                     />
                   </label>
                 </div>
+                <p className="text-[11px] text-[#64748B]">Camera blocked? Use Gallery / PDF to pick a saved photo.</p>
               </div>
             )}
           </div>

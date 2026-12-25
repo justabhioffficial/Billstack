@@ -148,7 +148,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenUpload }) => {
             {!isCollapsed ? (
               <NavLink to="/dashboard" className="flex items-center gap-2 min-w-0">
                 <div className="bg-white rounded-[4px] px-1.5 py-0.5 shrink-0">
-                  <img src="/logo.png" alt="Dhanvarya" className="h-6 w-auto object-contain" />
+                  <img src="/logo.png" alt="Dhanvarya" width={34} height={24} className="h-6 w-auto object-contain" />
                 </div>
               </NavLink>
             ) : (
@@ -239,7 +239,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenUpload }) => {
             <div>
               <div className="h-14 px-4 flex items-center justify-between border-b border-[#1E3654]">
                 <div className="bg-white rounded-[4px] px-1.5 py-0.5">
-                  <img src="/logo.png" alt="Dhanvarya" className="h-6 w-auto object-contain" />
+                  <img src="/logo.png" alt="Dhanvarya" width={34} height={24} className="h-6 w-auto object-contain" />
                 </div>
                 <button
                   type="button"

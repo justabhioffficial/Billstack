@@ -1,0 +1,16 @@
+User-agent: *
+Allow: /
+Disallow: /dashboard
+Disallow: /receipts
+Disallow: /intelligence
+Disallow: /vendors
+Disallow: /reports
+Disallow: /monthly-review
+Disallow: /ca-review
+Disallow: /categories
+Disallow: /ask
+Disallow: /billing
+Disallow: /settings
+Disallow: /referrals
+Disallow: /admin
+Disallow: /onboarding

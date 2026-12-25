@@ -185,8 +185,10 @@ export const DashboardPage: React.FC = () => {
                 </div>
                 {momDelta && (
                   <span
-                    className={`px-2 py-1 rounded text-[11px] font-medium tabular-nums shrink-0 ${
-                      momDelta.pct > 0 ? 'bg-rose-500/20 text-rose-200' : 'bg-emerald-500/20 text-emerald-200'
+                    className={`px-2 py-1 rounded text-[11px] font-semibold tabular-nums shrink-0 border ${
+                      momDelta.pct > 0
+                        ? 'bg-rose-500/25 border-rose-300/35 text-rose-100'
+                        : 'bg-emerald-500/25 border-emerald-300/35 text-emerald-100'
                     }`}
                   >
                     {momDelta.pct > 0 ? '+' : ''}{momDelta.pct.toFixed(1)}%
@@ -214,15 +216,17 @@ export const DashboardPage: React.FC = () => {
               <div className="flex items-center justify-between text-[12px] pt-1 text-slate-300">
                 <span>Largest category</span>
                 <span className="font-medium text-white truncate max-w-[60%]">
-                  {largestCategory ? `${largestCategory.categoryName} (${largestCategory.percentage}%)` : 'None'}
+                  {largestCategory ? `${largestCategory.categoryName} (${Number(largestCategory.percentage).toFixed(1)}%)` : 'None'}
                 </span>
               </div>
             </div>
 
-            {/* Segmented Toggle: By Date / By Category (inspired by sample 3!) */}
-            <div className="grid grid-cols-2 p-1 bg-[#E8EDF2] rounded-[6px] text-[13px] font-medium">
+            {/* Segmented Toggle: By Date / By Category */}
+            <div className="grid grid-cols-2 p-1 bg-[#E8EDF2] rounded-[6px] text-[13px] font-medium" role="tablist" aria-label="Mobile summary view">
               <button
                 type="button"
+                role="tab"
+                aria-selected={mobileTxView === 'date'}
                 onClick={() => setMobileTxView('date')}
                 className={`min-h-[38px] rounded-[5px] transition-colors ${
                   mobileTxView === 'date' ? 'bg-[#14283F] text-white' : 'text-[#64748B]'
@@ -232,6 +236,8 @@ export const DashboardPage: React.FC = () => {
               </button>
               <button
                 type="button"
+                role="tab"
+                aria-selected={mobileTxView === 'category'}
                 onClick={() => setMobileTxView('category')}
                 className={`min-h-[38px] rounded-[5px] transition-colors ${
                   mobileTxView === 'category' ? 'bg-[#14283F] text-white' : 'text-[#64748B]'
@@ -240,6 +246,46 @@ export const DashboardPage: React.FC = () => {
                 By category
               </button>
             </div>
+
+            {/* Immediate inline breakdown panel when 'By category' is selected */}
+            {mobileTxView === 'category' && (
+              <div className="bg-white border border-[#DDE3EA] rounded-[6px] p-4 space-y-3" data-testid="mobile-category-panel">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-[14px] font-semibold text-[#172B4D]">Spending by category</h2>
+                  <Link to="/reports" className="text-[12px] font-medium text-[#087F5B]">Full report</Link>
+                </div>
+                {sortedCategories.length === 0 ? (
+                  <p className="text-[12px] text-[#64748B]">No categorized expenses in this period.</p>
+                ) : (
+                  <div className="space-y-3">
+                    {sortedCategories.map((cat, idx) => (
+                      <div key={cat.categoryId || cat.categoryName} className="space-y-1">
+                        <div className="flex items-center justify-between gap-2 text-[13px]">
+                          <span className="font-medium text-[#172B4D] truncate">{cat.categoryName}</span>
+                          <span className="tabular-nums font-semibold text-[#172B4D] shrink-0">
+                            {formatINR(cat.amount)}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <div className="flex-1 h-2 bg-[#E8EDF2] rounded-sm overflow-hidden">
+                            <div
+                              className="h-full rounded-sm"
+                              style={{
+                                width: `${Math.max(4, Math.min(100, Number(cat.percentage)))}%`,
+                                backgroundColor: CATEGORY_BAR_COLORS[idx % CATEGORY_BAR_COLORS.length],
+                              }}
+                            />
+                          </div>
+                          <span className="text-[11px] text-[#64748B] tabular-nums w-11 text-right shrink-0">
+                            {Number(cat.percentage).toFixed(1)}%
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Section A: Desktop Page Header (hidden on smartphone) */}

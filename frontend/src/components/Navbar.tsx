@@ -4,21 +4,21 @@ import { LogOut, LayoutDashboard, Menu, Search, Bell, Settings, Gift, ChevronDow
 import { useAuth } from '../contexts/AuthContext';
 import { AppDownloadModal } from './AppDownloadModal';
 
-const ROUTE_BREADCRUMBS: Record<string, { section: string; label: string }> = {
+const ROUTE_BREADCRUMBS: Record<string, { section: string; label: string; mobileLabel?: string }> = {
   '/dashboard': { section: 'Workspace', label: 'Overview' },
-  '/receipts': { section: 'Workspace', label: 'Receipts & expenses' },
-  '/intelligence': { section: 'Workspace', label: 'Expense analysis' },
+  '/receipts': { section: 'Workspace', label: 'Receipts & expenses', mobileLabel: 'Receipts' },
+  '/intelligence': { section: 'Workspace', label: 'Expense analysis', mobileLabel: 'Analysis' },
   '/vendors': { section: 'Workspace', label: 'Vendors' },
   '/reports': { section: 'Workspace', label: 'Reports' },
-  '/monthly-review': { section: 'Accounting', label: 'Executive review' },
-  '/ca-review': { section: 'Accounting', label: 'CA checklist' },
-  '/categories': { section: 'Accounting', label: 'Categories & rules' },
-  '/ask': { section: 'Accounting', label: 'Ask Dhanvarya' },
-  '/billing': { section: 'Preferences', label: 'Billing & plans' },
+  '/monthly-review': { section: 'Accounting', label: 'Executive review', mobileLabel: 'Review' },
+  '/ca-review': { section: 'Accounting', label: 'CA checklist', mobileLabel: 'Checklist' },
+  '/categories': { section: 'Accounting', label: 'Categories & rules', mobileLabel: 'Categories' },
+  '/ask': { section: 'Accounting', label: 'Ask Dhanvarya', mobileLabel: 'Ask' },
+  '/billing': { section: 'Preferences', label: 'Billing & plans', mobileLabel: 'Billing' },
   '/settings': { section: 'Preferences', label: 'Settings' },
-  '/referrals': { section: 'Account', label: 'Refer & earn' },
-  '/admin': { section: 'Administration', label: 'System health' },
-  '/admin/founder-dashboard': { section: 'Administration', label: 'Founder dashboard' },
+  '/referrals': { section: 'Account', label: 'Refer & earn', mobileLabel: 'Referrals' },
+  '/admin': { section: 'Administration', label: 'System health', mobileLabel: 'Health' },
+  '/admin/founder-dashboard': { section: 'Administration', label: 'Founder dashboard', mobileLabel: 'Founder' },
 };
 
 export const Navbar: React.FC = () => {
@@ -75,7 +75,7 @@ export const Navbar: React.FC = () => {
             {!isAppRoute ? (
               <div className="flex items-center gap-2 shrink-0">
                 <Link to={isAuthenticated ? '/dashboard' : '/'} className="flex items-center gap-2">
-                  <img src="/logo.png" alt="Dhanvarya" className="h-9 sm:h-10 w-auto object-contain" />
+                  <img src="/logo.png" alt="Dhanvarya" width={57} height={40} className="h-9 sm:h-10 w-auto object-contain" />
                 </Link>
               </div>
             ) : (
@@ -89,8 +89,8 @@ export const Navbar: React.FC = () => {
                   <Menu className="w-5 h-5" strokeWidth={1.75} />
                 </button>
                 <div className="flex md:hidden items-center gap-2 min-w-0">
-                  <img src="/logo.png" alt="Dhanvarya" className="h-7 w-auto object-contain shrink-0" />
-                  <span className="text-[14px] font-semibold text-[#172B4D] truncate">{breadcrumb.label}</span>
+                  <img src="/logo.png" alt="Dhanvarya" width={40} height={28} className="h-7 w-auto object-contain shrink-0" />
+                  <span className="text-[14px] font-semibold text-[#172B4D] truncate">{breadcrumb.mobileLabel || breadcrumb.label}</span>
                 </div>
                 <nav aria-label="Breadcrumb" className="hidden md:flex items-center gap-1.5 text-[13px] min-w-0">
                   <span className="text-[#8492A6]">{breadcrumb.section}</span>
