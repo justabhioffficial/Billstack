@@ -277,4 +277,26 @@ class ReceiptTextParserTest {
         assertEquals("UPI", result.getPaymentMode());
         assertEquals("INR", result.getCurrency());
     }
+
+    @Test
+    @DisplayName("Never extracts '5' from '5%' or 'DEL5' or '500ml' as total; reads Invoice Value and Amount in Words")
+    void testPercentageAndCodeNeverBecomeTotalRegression() {
+        String text = """
+                amazon.in
+                Tax Invoice/Bill of Supply/Cash Memo
+                Sold By: RK WORLDINFOCOM PRIVATE LIMITED
+                Invoice Number: DEL5-6864631
+                Invoice Date: 30.11.2026
+                1 Hair & Care Hair Oil 500ml Total Tax Rate: 5%
+                Amount in Words:
+                One Hundred Forty-three only
+                Invoice Value: 143.00 Mode of Payment: UPI
+                """;
+
+        OcrResultDto result = parser.parseText(text);
+        assertEquals("Amazon", result.getVendorName());
+        assertEquals(new BigDecimal("143.00"), result.getTotalAmount());
+        assertEquals("DEL5-6864631", result.getReceiptNumber());
+        assertEquals("UPI", result.getPaymentMode());
+    }
 }

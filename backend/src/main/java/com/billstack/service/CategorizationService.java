@@ -60,6 +60,9 @@ public class CategorizationService {
         DEFAULT_KEYWORD_MAP.put("google ads", "cat-marketing");
         DEFAULT_KEYWORD_MAP.put("facebook", "cat-marketing");
         DEFAULT_KEYWORD_MAP.put("meta", "cat-marketing");
+        DEFAULT_KEYWORD_MAP.put("marketing", "cat-marketing");
+        DEFAULT_KEYWORD_MAP.put("advertising", "cat-marketing");
+        DEFAULT_KEYWORD_MAP.put("nextgen digital", "cat-marketing");
 
         // Office Supplies
         DEFAULT_KEYWORD_MAP.put("staples", "cat-office-supplies");

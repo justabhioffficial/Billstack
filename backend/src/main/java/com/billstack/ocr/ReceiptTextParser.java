@@ -229,7 +229,7 @@ public class ReceiptTextParser {
             }
         }
 
-        // Cross-check with "Amount in Words" if present (only fills missing total or heals unambiguous symbol prefix when words match!)
+        // Cross-check with "Amount in Words" if present!
         BigDecimal wordsAmount = extractAmountFromWords(lines);
         if (wordsAmount != null && wordsAmount.compareTo(BigDecimal.ZERO) > 0) {
             if (total == null) {
@@ -242,6 +242,13 @@ public class ReceiptTextParser {
                 String wordsStr = wordsAmount.stripTrailingZeros().toPlainString();
                 if (totalStr.endsWith(wordsStr)) {
                     total = wordsAmount.setScale(2, RoundingMode.HALF_UP);
+                } else {
+                    // Never trust a stray non-decimal digit (like '5' from '5%' or 'DEL5') over exact Amount in Words!
+                    boolean totalLooksStray = total.scale() == 0
+                            || (total.stripTrailingZeros().scale() <= 0 && total.compareTo(new BigDecimal("20")) < 0);
+                    if (totalLooksStray && wordsAmount.compareTo(total) > 0) {
+                        total = wordsAmount.setScale(2, RoundingMode.HALF_UP);
+                    }
                 }
             }
         }
@@ -745,7 +752,7 @@ public class ReceiptTextParser {
             }
 
             int baseScore = 0;
-            if (low.matches(".*\\b(grand\\s*total|net\\s*payable|total\\s*payable|amount\\s*payable|amount\\s*due|balance\\s*due|final\\s*total|bill\\s*amount|total\\s*due|invoice\\s*total)\\b.*")) {
+            if (low.matches(".*\\b(grand\\s*total|net\\s*payable|total\\s*payable|amount\\s*payable|amount\\s*due|balance\\s*due|final\\s*total|bill\\s*amount|total\\s*due|invoice\\s*total|invoice\\s*value)\\b.*")) {
                 baseScore = 100;
             } else if (low.matches(".*\\b(total\\s*amount|amount\\s*paid|net\\s*total|gross\\s*total|total\\s*inr|total\\s*usd|paid\\s*amount|payable)\\b.*")) {
                 baseScore = 85;
@@ -806,12 +813,15 @@ public class ReceiptTextParser {
             String low = lines[i].toLowerCase();
             if (low.contains("amount in words") || low.contains("total in words")) {
                 String candidate = lines[i].replaceFirst("(?i).*?(?:amount|total)\\s+in\\s+words\\s*:?", "").trim();
-                if (candidate.isEmpty() && i + 1 < lines.length) {
-                    candidate = lines[i + 1].trim();
-                }
                 BigDecimal parsed = wordsToNumber(candidate);
                 if (parsed != null && parsed.compareTo(BigDecimal.ZERO) > 0) {
                     return parsed;
+                }
+                for (int j = 1; j <= 2 && (i + j) < lines.length; j++) {
+                    parsed = wordsToNumber(lines[i + j].trim());
+                    if (parsed != null && parsed.compareTo(BigDecimal.ZERO) > 0) {
+                        return parsed;
+                    }
                 }
             }
         }
@@ -883,7 +893,11 @@ public class ReceiptTextParser {
         }
 
         String clean = line.replaceAll("\\b\\d{1,4}[-/.]\\d{1,2}[-/.]\\d{2,4}\\b", " ")
-                .replaceAll("\\b\\d{1,2}:\\d{2}(?::\\d{2})?\\b", " ");
+                .replaceAll("\\b\\d{1,2}:\\d{2}(?::\\d{2})?\\b", " ")
+                .replaceAll("\\d+(?:\\.\\d+)?\\s*%", " ")
+                .replaceAll("(?i)\\b\\d+(?:\\.\\d+)?\\s*(?:ml|gm|kg|cm|mm|ltr|pcs|units?|qty|pack)\\b", " ")
+                .replaceAll("(?i)\\b[a-z]+\\d+[a-z0-9-]*\\b", " ")
+                .replaceAll("(?i)\\b\\d+[a-z]+[a-z0-9-]*\\b", " ");
 
         if (!preferDecimal) {
             Matcher cur = Pattern.compile("(?:[:=]|₹|INR|RS\\.?|\\$|USD|€|EUR|£|GBP)\\s*([0-9]{1,3}(?:,[0-9]{2,3})+(?:\\.[0-9]{1,2})?|[0-9]+(?:\\.[0-9]{1,2})?)", Pattern.CASE_INSENSITIVE).matcher(clean);
