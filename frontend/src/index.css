@@ -3,13 +3,16 @@
 @tailwind utilities;
 
 @layer base {
+  html,
   body {
     background-color: #F5F7FA;
     color: #172B4D;
     position: relative;
     min-height: 100vh;
+    overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: transparent;
   }
 
   .tabular-nums {

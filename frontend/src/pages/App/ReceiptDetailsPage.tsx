@@ -404,7 +404,7 @@ export const ReceiptDetailsPage: React.FC = () => {
                 onMouseUp={handleMouseUp}
                 onMouseLeave={handleMouseUp}
                 onWheel={handleWheel}
-                className={`relative bg-slate-950 rounded-xl p-3 min-h-[460px] max-h-[560px] flex items-center justify-center overflow-hidden border border-slate-800 select-none ${
+                className={`relative bg-slate-950 rounded-[6px] p-3 min-h-[280px] sm:min-h-[460px] max-h-[560px] flex items-center justify-center overflow-hidden border border-slate-800 select-none ${
                   zoomLevel > 1.0 ? (isDragging ? 'cursor-grabbing' : 'cursor-grab') : 'cursor-default'
                 }`}
               >

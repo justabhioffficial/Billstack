@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Download, Smartphone, QrCode, CheckCircle2, Apple, Play, Sparkles, Share2, Copy, Check, ExternalLink } from 'lucide-react';
+import { X, Download, Smartphone, QrCode, CheckCircle2, Share2, Copy, Check, ExternalLink } from 'lucide-react';
 import { analytics } from '../services/analytics';
 
 interface AppDownloadModalProps {
@@ -7,13 +7,16 @@ interface AppDownloadModalProps {
   onClose: () => void;
 }
 
+const APK_DOWNLOAD_URL = (import.meta as any).env?.VITE_ANDROID_APK_URL || '';
+
 export const AppDownloadModal: React.FC<AppDownloadModalProps> = ({ isOpen, onClose }) => {
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [isInstalled, setIsInstalled] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [downloadSuccess, setDownloadSuccess] = useState(false);
+  const [showInstructions, setShowInstructions] = useState(false);
 
-  const currentUrl = typeof window !== 'undefined' ? window.location.origin : 'http://localhost:5173';
+  const currentUrl = typeof window !== 'undefined' ? window.location.origin : 'https://dhanvarya-604b9.web.app';
+  const hasRealApk = typeof APK_DOWNLOAD_URL === 'string' && APK_DOWNLOAD_URL.trim().length > 0;
 
   useEffect(() => {
     const handler = (e: Event) => {
@@ -42,269 +45,199 @@ export const AppDownloadModal: React.FC<AppDownloadModalProps> = ({ isOpen, onCl
         }
         setDeferredPrompt(null);
         return;
-      } catch (err) {
-        console.error("Install prompt error:", err);
-      }
+      } catch {}
     }
-    
-    // Direct Standalone App Package Download fallback
-    handleDownloadAppPackage();
-  };
-
-  const handleDownloadAppPackage = () => {
-    analytics.trackAppDownload('launcher_package');
-    const htmlContent = `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Dhanvarya App Launcher</title>
-  <link rel="manifest" href="${currentUrl}/manifest.json">
-  <meta name="theme-color" content="#0f172a">
-  <style>
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: #090d16;
-      color: #ffffff;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      height: 100vh;
-      margin: 0;
-      text-align: center;
-      padding: 20px;
-    }
-    .card {
-      background: #1e293b;
-      border: 1px solid #334155;
-      border-radius: 16px;
-      padding: 28px;
-      max-width: 420px;
-      box-shadow: 0 12px 30px rgba(0,0,0,0.6);
-    }
-    .logo {
-      width: 56px;
-      height: 56px;
-      background: #4f46e5;
-      border-radius: 14px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin: 0 auto 16px auto;
-      font-size: 28px;
-    }
-    .btn {
-      background: #4f46e5;
-      color: #ffffff;
-      font-weight: bold;
-      border: none;
-      padding: 14px 24px;
-      border-radius: 10px;
-      cursor: pointer;
-      font-size: 16px;
-      margin-top: 20px;
-      width: 100%;
-      text-decoration: none;
-      display: block;
-      box-sizing: border-box;
-    }
-    .btn:hover { background: #4338ca; }
-  </style>
-</head>
-<body>
-  <div class="card">
-    <div class="logo">🧾</div>
-    <h2 style="margin:0 0 8px 0; font-size:22px;">Dhanvarya SaaS App</h2>
-    <p style="color:#94a3b8; font-size: 14px; line-height: 1.5; margin:0;">
-      Opening your local Dhanvarya Expense Management workspace...
-    </p>
-    <a href="${currentUrl}" class="btn">Launch Dhanvarya App</a>
-  </div>
-  <script>
-    setTimeout(function() {
-      window.location.href = "${currentUrl}";
-    }, 800);
-  </script>
-</body>
-</html>`;
-
-    const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const element = document.createElement('a');
-    element.href = url;
-    element.download = "Dhanvarya-App-Launcher.html";
-    document.body.appendChild(element);
-    element.click();
-    document.body.removeChild(element);
-    URL.revokeObjectURL(url);
-
-    setDownloadSuccess(true);
-    setTimeout(() => setDownloadSuccess(false), 4000);
+    setShowInstructions(true);
   };
 
   const handleCopyLink = () => {
     navigator.clipboard.writeText(currentUrl);
     setCopied(true);
-    setTimeout(() => setCopied(false), 2500);
+    setTimeout(() => setCopied(false), 2000);
   };
 
   const handleShareApp = async () => {
     if (navigator.share) {
       try {
         await navigator.share({
-          title: 'Dhanvarya Expense Management',
-          text: 'Manage receipts, invoices, and AI financial digests with Dhanvarya!',
+          title: 'Dhanvarya — Financial & Expense Management',
+          text: 'Open Dhanvarya on your phone and install it to your home screen.',
           url: currentUrl,
         });
-      } catch (e) {
-        handleCopyLink();
-      }
+      } catch {}
     } else {
       handleCopyLink();
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0D1D2F]/60">
-      <div className="bg-white rounded-[6px] border border-[#DDE3EA] shadow-sm max-w-lg w-full overflow-hidden space-y-0 relative">
+    <div
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#0D1D2F]/60"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Install Dhanvarya mobile app"
+    >
+      <div className="bg-white rounded-t-[10px] sm:rounded-[6px] border border-[#DDE3EA] max-w-md w-full overflow-hidden max-h-[92vh] overflow-y-auto">
         {/* Header */}
-        <div className="p-5 bg-[#14283F] text-white flex items-center justify-between border-b border-[#0D1D2F]">
-          <div className="flex items-center space-x-3">
-            <div className="p-2 bg-[#1C3552] rounded-[6px] text-slate-200">
-              <Smartphone className="w-5 h-5" strokeWidth={1.6} />
+        <div className="px-5 py-4 bg-[#14283F] text-white flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 bg-[#1C3552] rounded-[6px] flex items-center justify-center">
+              <Smartphone className="w-4 h-4 text-slate-200" strokeWidth={1.7} />
             </div>
             <div>
-              <h2 className="text-base font-semibold text-white">Install Dhanvarya</h2>
-              <p className="text-xs text-slate-300">Available on Web, Android, iOS, and Desktop</p>
+              <h2 className="text-[15px] font-semibold text-white">Install Dhanvarya on mobile</h2>
+              <p className="text-[12px] text-slate-300">Android, iPhone, and desktop</p>
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1.5 rounded-[6px] text-slate-300 hover:text-white hover:bg-[#1C3552] transition-colors"
+            aria-label="Close"
+            className="p-1.5 rounded-[6px] text-slate-300 hover:text-white hover:bg-[#1C3552]"
           >
-            <X className="w-5 h-5" strokeWidth={1.6} />
+            <X className="w-4 h-4" strokeWidth={1.7} />
           </button>
         </div>
 
-        {/* Modal Body */}
-        <div className="p-6 space-y-5">
-          {/* Download Notification Banner */}
-          {downloadSuccess && (
-            <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center space-x-2 text-emerald-800 text-xs font-semibold animate-fadeIn">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-              <span>Dhanvarya App Package downloaded! Open file to launch app window.</span>
+        {/* Body */}
+        <div className="p-5 space-y-4">
+          {/* Primary: Real 1-tap PWA Install */}
+          <div className="p-4 bg-[#F8FAFC] border border-[#DDE3EA] rounded-[6px] space-y-3">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <div className="text-[13px] font-semibold text-[#172B4D]">
+                  Install web app (recommended)
+                </div>
+                <p className="text-[12px] text-[#64748B] mt-0.5 leading-snug">
+                  Runs full-screen from your phone home screen with instant updates and no app-store delay.
+                </p>
+              </div>
+              {isInstalled && (
+                <CheckCircle2 className="w-5 h-5 text-[#16794A] shrink-0" strokeWidth={1.8} />
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={handleInstallPWA}
+              className="w-full py-2.5 bg-[#087F5B] hover:bg-[#066649] text-white text-[13px] font-medium rounded-[6px] flex items-center justify-center gap-2 transition-colors"
+            >
+              <Download className="w-4 h-4" strokeWidth={1.8} />
+              {isInstalled ? 'Already installed on this device' : deferredPrompt ? 'Install Dhanvarya now' : 'Show install steps'}
+            </button>
+          </div>
+
+          {/* Direct Android APK (when hosted) */}
+          {hasRealApk ? (
+            <a
+              href={APK_DOWNLOAD_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => analytics.trackAppDownload('android_apk')}
+              className="w-full p-3.5 rounded-[6px] border border-[#DDE3EA] hover:border-[#14283F] bg-white flex items-center justify-between transition-colors"
+            >
+              <div className="flex items-center gap-3">
+                <Download className="w-4 h-4 text-[#087F5B]" strokeWidth={1.8} />
+                <div>
+                  <div className="text-[13px] font-semibold text-[#172B4D]">Download Android APK</div>
+                  <div className="text-[11px] text-[#64748B]">Direct installer package</div>
+                </div>
+              </div>
+              <ExternalLink className="w-4 h-4 text-[#8492A6]" strokeWidth={1.6} />
+            </a>
+          ) : (
+            <div className="p-3.5 rounded-[6px] border border-[#E8EDF2] bg-white text-[12px] text-[#64748B] space-y-1">
+              <div className="font-medium text-[#172B4D]">Android APK status</div>
+              <p className="leading-snug">
+                No standalone signed APK is published yet. Use <strong>Install web app</strong> above on Android Chrome for a full-screen home-screen app experience.
+              </p>
             </div>
           )}
 
-          {/* Quick Install Banner */}
-          <div className="p-4 bg-[#F8FAFC] border border-[#DDE3EA] rounded-[6px] flex items-center justify-between">
-            <div className="flex items-center space-x-3">
-              <div className="p-2 bg-[#14283F] text-white rounded-[6px]">
-                <Download className="w-4 h-4" strokeWidth={1.6} />
+          {/* Step-by-step Mobile Install Instructions */}
+          {(showInstructions || !deferredPrompt) && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[12px]">
+              <div className="p-3 rounded-[6px] border border-[#E8EDF2] bg-[#F8FAFC] space-y-1">
+                <div className="font-semibold text-[#172B4D]">Android (Chrome)</div>
+                <ol className="list-decimal pl-4 space-y-0.5 text-[#64748B]">
+                  <li>Tap menu (⋮) in Chrome</li>
+                  <li>Select <strong>Install app</strong> or <strong>Add to Home screen</strong></li>
+                  <li>Confirm to add Dhanvarya</li>
+                </ol>
               </div>
-              <div>
-                <div className="font-semibold text-[#172B4D] text-[13px]">Progressive Web App (PWA)</div>
-                <div className="text-xs text-[#64748B]">Install directly for quick access on desktop or mobile</div>
+              <div className="p-3 rounded-[6px] border border-[#E8EDF2] bg-[#F8FAFC] space-y-1">
+                <div className="font-semibold text-[#172B4D]">iPhone (Safari)</div>
+                <ol className="list-decimal pl-4 space-y-0.5 text-[#64748B]">
+                  <li>Tap the <strong>Share</strong> icon</li>
+                  <li>Select <strong>Add to Home Screen</strong></li>
+                  <li>Tap <strong>Add</strong></li>
+                </ol>
               </div>
             </div>
-            <button
-              onClick={handleInstallPWA}
-              className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg transition-colors shadow-xs flex items-center space-x-1.5 shrink-0"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span>{isInstalled ? 'Installed' : 'Install PWA'}</span>
-            </button>
-          </div>
+          )}
 
-          {/* Download Options Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {/* Direct App Package Download */}
-            <button
-              onClick={handleDownloadAppPackage}
-              className="p-4 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-slate-50 transition-all text-left space-y-2 group"
-            >
-              <div className="flex items-center justify-between">
-                <div className="p-2 bg-emerald-50 text-emerald-600 rounded-lg">
-                  <Play className="w-5 h-5" />
-                </div>
-                <Download className="w-4 h-4 text-slate-400 group-hover:text-indigo-600 transition-colors" />
-              </div>
-              <div>
-                <div className="font-bold text-slate-900 text-xs">Download App Package</div>
-                <div className="text-[11px] text-slate-500">Standalone Launcher • Multi-Device</div>
-              </div>
-            </button>
-
-            {/* iOS / Mobile Safari Guidance */}
-            <button
-              onClick={handleShareApp}
-              className="p-4 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-slate-50 transition-all text-left space-y-2 group"
-            >
-              <div className="flex items-center justify-between">
-                <div className="p-2 bg-slate-100 text-slate-800 rounded-lg">
-                  <Apple className="w-5 h-5" />
-                </div>
-                <Share2 className="w-4 h-4 text-slate-400 group-hover:text-indigo-600 transition-colors" />
-              </div>
-              <div>
-                <div className="font-bold text-slate-900 text-xs">Share / Install iOS & Android</div>
-                <div className="text-[11px] text-slate-500">Send App Link to Phone</div>
-              </div>
-            </button>
-          </div>
-
-          {/* QR Code Phone Sync Box */}
-          <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between gap-4">
+          {/* QR Code Sync for Desktop -> Phone */}
+          <div className="hidden sm:flex p-3.5 bg-[#F8FAFC] border border-[#DDE3EA] rounded-[6px] items-center justify-between gap-4">
             <div className="space-y-1.5 min-w-0">
-              <div className="text-xs font-bold text-slate-900 flex items-center space-x-1.5">
-                <QrCode className="w-4 h-4 text-indigo-600 shrink-0" />
-                <span>Scan QR Code to Open App</span>
+              <div className="text-[12px] font-semibold text-[#172B4D] flex items-center gap-1.5">
+                <QrCode className="w-4 h-4 text-[#14283F]" strokeWidth={1.6} />
+                Open on your phone
               </div>
-              <p className="text-[11px] text-slate-500 max-w-xs leading-relaxed">
-                Scan with mobile camera to open this Dhanvarya server on your device.
-              </p>
-              <div className="pt-1 flex items-center gap-2">
+              <p className="text-[11px] text-[#64748B]">Scan this code with your phone camera.</p>
+              <div className="flex items-center gap-2 pt-0.5">
                 <button
                   type="button"
                   onClick={handleCopyLink}
-                  className="px-2.5 py-1 bg-white border border-slate-200 hover:border-indigo-300 text-slate-700 text-[11px] font-semibold rounded-md flex items-center gap-1 shadow-2xs transition-colors"
+                  className="px-2.5 py-1 bg-white border border-[#DDE3EA] hover:border-[#14283F] text-[#172B4D] text-[11px] font-medium rounded-[6px] flex items-center gap-1"
                 >
-                  {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5 text-indigo-600" />}
-                  <span>{copied ? 'Copied Link!' : 'Copy App Link'}</span>
+                  {copied ? <Check className="w-3 h-3 text-[#16794A]" /> : <Copy className="w-3 h-3" />}
+                  {copied ? 'Copied' : 'Copy link'}
                 </button>
-                <span className="text-[10px] text-slate-400 font-mono truncate max-w-[140px]">{currentUrl}</span>
+                <button
+                  type="button"
+                  onClick={handleShareApp}
+                  className="px-2.5 py-1 bg-white border border-[#DDE3EA] hover:border-[#14283F] text-[#172B4D] text-[11px] font-medium rounded-[6px] flex items-center gap-1"
+                >
+                  <Share2 className="w-3 h-3" />
+                  Share
+                </button>
               </div>
             </div>
-
-            {/* Dynamic QR Code Encoding Live currentUrl */}
-            <div className="w-20 h-20 bg-white p-1.5 border border-slate-200 rounded-xl shrink-0 flex items-center justify-center shadow-xs">
+            <div className="w-20 h-20 bg-white p-1 border border-[#DDE3EA] rounded-[6px] shrink-0">
               <img
-                src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(currentUrl)}`}
-                alt="Dhanvarya Mobile App QR Code"
-                className="w-full h-full object-contain rounded-md"
+                src={`https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(currentUrl)}`}
+                alt="QR code to open Dhanvarya on mobile"
+                className="w-full h-full object-contain"
               />
             </div>
           </div>
 
-          {/* Platform Capability List */}
-          <div className="space-y-1.5 pt-1 text-xs text-slate-600">
-            <div className="flex items-center space-x-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-              <span>Full Cross-Platform Sync (Web Browser, Mobile PWA & Desktop App)</span>
-            </div>
-            <div className="flex items-center space-x-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-              <span>Automatic Receipt Camera Scanning & Offline Sync</span>
-            </div>
+          {/* Mobile Share/Copy Row */}
+          <div className="flex sm:hidden gap-2">
+            <button
+              type="button"
+              onClick={handleCopyLink}
+              className="flex-1 py-2 bg-white border border-[#DDE3EA] text-[#172B4D] text-[12px] font-medium rounded-[6px] flex items-center justify-center gap-1.5"
+            >
+              {copied ? <Check className="w-3.5 h-3.5 text-[#16794A]" /> : <Copy className="w-3.5 h-3.5" />}
+              {copied ? 'Copied' : 'Copy link'}
+            </button>
+            <button
+              type="button"
+              onClick={handleShareApp}
+              className="flex-1 py-2 bg-white border border-[#DDE3EA] text-[#172B4D] text-[12px] font-medium rounded-[6px] flex items-center justify-center gap-1.5"
+            >
+              <Share2 className="w-3.5 h-3.5" />
+              Share link
+            </button>
           </div>
         </div>
 
         {/* Footer */}
-        <div className="p-4 bg-slate-50 border-t border-slate-100 flex justify-end">
+        <div className="px-5 py-3 bg-[#F8FAFC] border-t border-[#E8EDF2] flex justify-end">
           <button
+            type="button"
             onClick={onClose}
-            className="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold text-xs rounded-lg transition-colors"
+            className="px-4 py-1.5 bg-white border border-[#DDE3EA] hover:bg-[#F5F7FA] text-[#172B4D] font-medium text-[12px] rounded-[6px]"
           >
             Close
           </button>
@@ -313,4 +246,3 @@ export const AppDownloadModal: React.FC<AppDownloadModalProps> = ({ isOpen, onCl
     </div>
   );
 };
-

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { LogOut, LayoutDashboard, Menu, Search, Bell, Settings, Gift, ChevronDown } from 'lucide-react';
+import { LogOut, LayoutDashboard, Menu, Search, Bell, Settings, Gift, ChevronDown, Smartphone } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { AppDownloadModal } from './AppDownloadModal';
 
@@ -125,7 +125,18 @@ export const Navbar: React.FC = () => {
             )}
 
             {/* Right */}
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+              {/* Compact Mobile App / APK Download Icon (always visible on phone & desktop) */}
+              <button
+                type="button"
+                onClick={() => setIsDownloadOpen(true)}
+                title="Download Android App / Install on Phone"
+                aria-label="Download Android App"
+                className="inline-flex items-center justify-center w-8 h-8 rounded-[6px] border border-[#DDE3EA] bg-white text-[#14283F] hover:bg-[#F5F7FA] hover:border-[#14283F] transition-colors"
+              >
+                <Smartphone className="w-4 h-4" strokeWidth={1.7} />
+              </button>
+
               {!isAuthenticated ? (
                 <div className="flex items-center gap-2.5">
                   <Link to="/login" className="text-sm font-medium text-[#172B4D] hover:text-[#087F5B] px-3 py-1.5">

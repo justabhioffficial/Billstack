@@ -1,16 +1,26 @@
 {
+  "id": "/",
+  "scope": "/",
+  "start_url": "/dashboard",
   "short_name": "Dhanvarya",
-  "name": "Dhanvarya — Expense & Receipt Management",
+  "name": "Dhanvarya — Financial & Expense Management",
+  "description": "Capture receipts, extract tax breakdowns, categorize expenses, and export accounting-ready reports.",
   "icons": [
     {
-      "src": "/logo.png",
+      "src": "/icon-192.png",
       "type": "image/png",
-      "sizes": "512x512"
+      "sizes": "192x192",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any maskable"
     }
   ],
-  "start_url": "/",
-  "background_color": "#ffffff",
-  "theme_color": "#4f46e5",
+  "background_color": "#F5F7FA",
+  "theme_color": "#14283F",
   "display": "standalone",
   "orientation": "portrait"
 }

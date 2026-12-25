@@ -8,7 +8,7 @@ interface MobileNavProps {
 
 export const MobileNav: React.FC<MobileNavProps> = ({ onOpenUpload }) => {
   return (
-    <div className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-[#DDE3EA] px-2 py-1.5">
+    <div className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-[#DDE3EA] px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
       <div className="flex items-center justify-around">
         <NavLink
           to="/dashboard"
