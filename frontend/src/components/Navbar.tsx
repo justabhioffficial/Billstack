@@ -68,7 +68,7 @@ export const Navbar: React.FC = () => {
 
   return (
     <>
-      <header className="sticky top-0 z-30 bg-white border-b border-[#DDE3EA] shrink-0">
+      <header className="sticky top-0 z-30 bg-white border-b border-[#DDE3EA] shrink-0 pt-[env(safe-area-inset-top)]">
         <div className={`${isAppRoute ? 'px-3 sm:px-6' : 'max-w-7xl mx-auto px-3 sm:px-6 lg:px-8'}`}>
           <div className={`flex justify-between items-center gap-4 ${isAppRoute ? 'h-14' : 'h-16'}`}>
             {/* Left */}
@@ -188,7 +188,7 @@ export const Navbar: React.FC = () => {
                       <div className="w-7 h-7 rounded-[6px] bg-[#14283F] flex items-center justify-center text-white font-semibold text-xs">
                         {user?.name?.charAt(0).toUpperCase() || 'U'}
                       </div>
-                      <span className="hidden sm:inline text-[13px] font-medium text-[#172B4D] max-w-[140px] truncate">
+                      <span className="desktop-shell-only hidden lg:inline text-[13px] font-medium text-[#172B4D] max-w-[140px] truncate">
                         {user?.name}
                       </span>
                       <ChevronDown className="w-3.5 h-3.5 text-[#8492A6]" strokeWidth={1.6} />

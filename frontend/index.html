@@ -18,19 +18,46 @@
     <noscript><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
     <script>
       (function() {
-        try {
-          var ua = navigator.userAgent || '';
-          var isPhoneUA = /Android.*Mobile|iPhone|iPod|IEMobile|BlackBerry|Opera Mini/i.test(ua);
-          var isTwa = document.referrer && document.referrer.indexOf('android-app://') === 0;
-          var isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
-          var smallScreen = Math.min(window.screen.width || 9999, window.screen.height || 9999) < 768;
-          if (isPhoneUA || isTwa || (isStandalone && smallScreen)) {
-            document.documentElement.classList.add('force-mobile-app');
-          }
-          if (isTwa || isStandalone) {
-            document.documentElement.classList.add('is-standalone-app');
-          }
-        } catch (e) {}
+        function applyMobileAppScale() {
+          try {
+            var ua = navigator.userAgent || '';
+            var isPhoneUA = /Android.*Mobile|iPhone|iPod|IEMobile|BlackBerry|Opera Mini/i.test(ua);
+            var isTwa = document.referrer && document.referrer.indexOf('android-app://') === 0;
+            var isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+            var minScreen = Math.min(window.screen.width || 9999, window.screen.height || 9999);
+            var smallScreen = minScreen < 768;
+            var hasTouch = (navigator.maxTouchPoints || 0) > 0 || 'ontouchstart' in window;
+            var isMobileApp = isPhoneUA || isTwa || (isStandalone && smallScreen && hasTouch);
+
+            if (isMobileApp) {
+              document.documentElement.classList.add('force-mobile-app');
+            }
+            if (isTwa || isStandalone) {
+              document.documentElement.classList.add('is-standalone-app');
+            }
+
+            // Fix tiny zoomed-out UI when Android Chrome/TWA forces a ~980px "Desktop site" layout viewport on a portrait phone
+            var innerW = window.innerWidth || document.documentElement.clientWidth || 0;
+            var innerH = window.innerHeight || document.documentElement.clientHeight || 0;
+            var isPortrait = innerH >= innerW;
+            if (isMobileApp && isPortrait && innerW >= 640) {
+              var targetW = (minScreen >= 300 && minScreen <= 520) ? minScreen : 400;
+              var ratio = innerW / targetW;
+              if (ratio > 1.25) {
+                var z = Math.min(2.65, ratio);
+                document.documentElement.style.zoom = String(Number(z.toFixed(3)));
+                document.documentElement.dataset.mobileZoom = String(Number(z.toFixed(3)));
+              } else {
+                document.documentElement.style.zoom = '';
+              }
+            } else {
+              document.documentElement.style.zoom = '';
+            }
+          } catch (e) {}
+        }
+        applyMobileAppScale();
+        window.addEventListener('resize', applyMobileAppScale);
+        window.addEventListener('orientationchange', applyMobileAppScale);
       })();
     </script>
     <style>
