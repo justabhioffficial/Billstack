@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Download, Smartphone, QrCode, CheckCircle2, Share2, Copy, Check, ExternalLink } from 'lucide-react';
+import { X, Download, Smartphone, QrCode, CheckCircle2, Share2, Copy, Check } from 'lucide-react';
 import { analytics } from '../services/analytics';
 
 interface AppDownloadModalProps {
@@ -7,7 +7,7 @@ interface AppDownloadModalProps {
   onClose: () => void;
 }
 
-const DEFAULT_APK_URL = 'https://raw.githubusercontent.com/justabhioffficial/Billstack/main/frontend/public/downloads/Dhanvarya.apk';
+const DEFAULT_APK_URL = 'https://dhanvarya-api-proxy.justabhiofficial724.workers.dev/download/Dhanvarya.apk';
 const APK_DOWNLOAD_URL = (import.meta as any).env?.VITE_ANDROID_APK_URL || DEFAULT_APK_URL;
 
 export const AppDownloadModal: React.FC<AppDownloadModalProps> = ({ isOpen, onClose }) => {
@@ -127,27 +127,30 @@ export const AppDownloadModal: React.FC<AppDownloadModalProps> = ({ isOpen, onCl
             </button>
           </div>
 
-          {/* Direct Android APK (signed TWA package) */}
+          {/* Direct Android APK (signed TWA package served with application/vnd.android.package-archive) */}
           {hasRealApk && (
-            <a
-              href={APK_DOWNLOAD_URL}
-              download={APK_DOWNLOAD_URL.startsWith('/') ? 'Dhanvarya.apk' : undefined}
-              target={APK_DOWNLOAD_URL.startsWith('http') ? '_blank' : undefined}
-              rel={APK_DOWNLOAD_URL.startsWith('http') ? 'noopener noreferrer' : undefined}
-              onClick={() => analytics.trackAppDownload('android_apk')}
-              className="w-full p-3.5 rounded-[6px] border border-[#087F5B] hover:bg-[#EEF7F4] bg-white flex items-center justify-between transition-colors"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-[6px] bg-[#EEF7F4] flex items-center justify-center shrink-0">
-                  <Download className="w-4 h-4 text-[#087F5B]" strokeWidth={1.9} />
+            <div className="space-y-2">
+              <a
+                href={APK_DOWNLOAD_URL}
+                download="Dhanvarya.apk"
+                onClick={() => analytics.trackAppDownload('android_apk')}
+                className="w-full p-3.5 rounded-[6px] border border-[#087F5B] hover:bg-[#EEF7F4] bg-white flex items-center justify-between transition-colors"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-[6px] bg-[#EEF7F4] flex items-center justify-center shrink-0">
+                    <Download className="w-4 h-4 text-[#087F5B]" strokeWidth={1.9} />
+                  </div>
+                  <div>
+                    <div className="text-[13px] font-semibold text-[#172B4D]">Download Android APK</div>
+                    <div className="text-[11px] text-[#64748B]">Signed installer · 1.7 MB · Android 8+</div>
+                  </div>
                 </div>
-                <div>
-                  <div className="text-[13px] font-semibold text-[#172B4D]">Download Android APK</div>
-                  <div className="text-[11px] text-[#64748B]">Signed installer · ~1.7 MB · Android 8+</div>
-                </div>
-              </div>
-              <ExternalLink className="w-4 h-4 text-[#087F5B] shrink-0" strokeWidth={1.6} />
-            </a>
+                <Download className="w-4 h-4 text-[#087F5B] shrink-0" strokeWidth={1.7} />
+              </a>
+              <p className="text-[11px] text-[#64748B] leading-snug px-0.5">
+                If tapping <strong>Open</strong> in Chrome closes immediately, open your <strong>Files</strong> app → <strong>Downloads</strong> → <strong>Dhanvarya.apk</strong> (and allow <em>Install unknown apps</em> if prompted).
+              </p>
+            </div>
           )}
 
           {/* Step-by-step Mobile Install Instructions */}

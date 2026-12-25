@@ -88,6 +88,39 @@ export default {
       );
     }
 
+    // Dedicated Android APK download route with proper APK MIME type & Content-Disposition
+    // (Firebase Spark blocks .apk files and GitHub raw serves application/octet-stream without attachment filename)
+    if (
+      (request.method === 'GET' || request.method === 'HEAD') &&
+      (incomingUrl.pathname === '/download/Dhanvarya.apk' || incomingUrl.pathname === '/download/dhanvarya.apk')
+    ) {
+      const apkUpstreamUrl =
+        env.APK_SOURCE_URL ||
+        'https://raw.githubusercontent.com/justabhioffficial/Billstack/main/frontend/public/downloads/Dhanvarya.apk';
+      try {
+        const apkRes = await fetch(apkUpstreamUrl, {
+          method: request.method,
+          cf: { cacheTtl: 3600, cacheEverything: true },
+        });
+        if (!apkRes.ok) {
+          return new Response('APK file not available', { status: 502 });
+        }
+        const apkHeaders = new Headers();
+        apkHeaders.set('Content-Type', 'application/vnd.android.package-archive');
+        apkHeaders.set('Content-Disposition', 'attachment; filename="Dhanvarya.apk"');
+        apkHeaders.set('Cache-Control', 'public, max-age=3600');
+        const contentLength = apkRes.headers.get('Content-Length');
+        if (contentLength) apkHeaders.set('Content-Length', contentLength);
+        addSecurityHeaders(apkHeaders);
+        return new Response(request.method === 'HEAD' ? null : apkRes.body, {
+          status: 200,
+          headers: apkHeaders,
+        });
+      } catch {
+        return new Response('Unable to fetch APK right now', { status: 502 });
+      }
+    }
+
     const targetUrl = new URL(incomingUrl.pathname + incomingUrl.search, originBase);
 
     const forwardHeaders = new Headers();
