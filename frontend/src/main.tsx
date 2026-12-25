@@ -20,7 +20,7 @@ setInterval(warmBackend, 3 * 60 * 1000);
 if ('serviceWorker' in navigator && (import.meta as any).env?.PROD) {
   navigator.serviceWorker
     .register('/sw.js', { scope: '/' })
-    .then((reg) => {
+    .then(async (reg) => {
       reg.addEventListener('updatefound', () => {
         const newWorker = reg.installing;
         if (!newWorker) return;
@@ -30,8 +30,32 @@ if ('serviceWorker' in navigator && (import.meta as any).env?.PROD) {
           }
         });
       });
+
+      // Register Background Sync / Periodic Sync when supported by the browser
+      if ('sync' in reg) {
+        window.addEventListener('offline', () => {
+          (reg as any).sync?.register('dhanvarya-sync').catch(() => {});
+        });
+      }
+      if ('periodicSync' in reg) {
+        try {
+          const status = await (navigator as any).permissions?.query?.({ name: 'periodic-background-sync' });
+          if (status?.state === 'granted') {
+            await (reg as any).periodicSync.register('dhanvarya-cache-refresh', {
+              minInterval: 24 * 60 * 60 * 1000,
+            });
+          }
+        } catch {}
+      }
     })
     .catch(() => {});
+
+  // Surface safe network-restored event without auto-submitting financial mutations
+  navigator.serviceWorker.addEventListener('message', (event) => {
+    if (event.data?.type === 'NETWORK_RESTORED') {
+      window.dispatchEvent(new CustomEvent('dhanvarya-network-restored'));
+    }
+  });
 }
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
