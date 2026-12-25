@@ -7,7 +7,8 @@
       ".firebase/**",
       "**/.DS_Store",
       "**/.env*",
-      "**/node_modules/**"
+      "**/node_modules/**",
+      "downloads/**"
     ],
     "rewrites": [
       {
@@ -92,23 +93,6 @@
           {
             "key": "Cache-Control",
             "value": "no-cache"
-          }
-        ]
-      },
-      {
-        "source": "/downloads/*.apk",
-        "headers": [
-          {
-            "key": "Content-Type",
-            "value": "application/vnd.android.package-archive"
-          },
-          {
-            "key": "Content-Disposition",
-            "value": "attachment; filename=\"Dhanvarya.apk\""
-          },
-          {
-            "key": "Cache-Control",
-            "value": "public, max-age=3600"
           }
         ]
       },

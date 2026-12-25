@@ -7,7 +7,8 @@ interface AppDownloadModalProps {
   onClose: () => void;
 }
 
-const APK_DOWNLOAD_URL = (import.meta as any).env?.VITE_ANDROID_APK_URL || '/downloads/Dhanvarya.apk';
+const DEFAULT_APK_URL = 'https://raw.githubusercontent.com/justabhioffficial/Billstack/main/frontend/public/downloads/Dhanvarya.apk';
+const APK_DOWNLOAD_URL = (import.meta as any).env?.VITE_ANDROID_APK_URL || DEFAULT_APK_URL;
 
 export const AppDownloadModal: React.FC<AppDownloadModalProps> = ({ isOpen, onClose }) => {
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
