@@ -20,6 +20,23 @@
   }
 }
 
+/* Force native mobile app layout on real phones & Android TWA even when Chrome "Desktop site" forces 980px viewport */
+html.force-mobile-app .desktop-shell-only {
+  display: none !important;
+}
+html.force-mobile-app .mobile-shell-only {
+  display: block !important;
+}
+html.force-mobile-app .mobile-shell-flex {
+  display: flex !important;
+}
+html.force-mobile-app main {
+  padding-bottom: 7rem !important;
+}
+html.is-standalone-app .hide-in-installed-app {
+  display: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

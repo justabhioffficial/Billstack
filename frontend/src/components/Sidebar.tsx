@@ -45,7 +45,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenUpload }) => {
 
   useEffect(() => {
     const handleToggle = () => {
-      if (window.innerWidth >= 768) {
+      const isForceMobile = document.documentElement.classList.contains('force-mobile-app');
+      if (window.innerWidth >= 1024 && !isForceMobile) {
         setIsCollapsed((prev) => {
           const next = !prev;
           try {
@@ -138,7 +139,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenUpload }) => {
     <>
       {/* Desktop Midnight Navy Sidebar */}
       <aside
-        className={`hidden md:flex flex-col sticky top-0 h-screen bg-[#14283F] border-r border-[#0D1D2F] justify-between shrink-0 transition-[width] duration-150 ${
+        className={`desktop-shell-only hidden lg:flex flex-col sticky top-0 h-screen bg-[#14283F] border-r border-[#0D1D2F] justify-between shrink-0 transition-[width] duration-150 ${
           isCollapsed ? 'w-[68px]' : 'w-[236px]'
         }`}
       >
@@ -230,7 +231,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenUpload }) => {
 
       {/* Mobile Drawer */}
       {isMobileOpen && (
-        <div className="fixed inset-0 z-50 md:hidden flex">
+        <div className="mobile-shell-flex fixed inset-0 z-50 lg:hidden flex">
           <div
             className="fixed inset-0 bg-[#0D1D2F]/60"
             onClick={() => setIsMobileOpen(false)}

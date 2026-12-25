@@ -102,7 +102,7 @@ export const ReceiptsPage: React.FC = () => {
       <div className="flex-1 flex max-w-7xl w-full mx-auto">
         <Sidebar onOpenUpload={() => setIsUploadOpen(true)} />
 
-        <main className="flex-1 p-4 sm:p-6 md:p-8 space-y-6 pb-20 md:pb-8">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 space-y-6 pb-28 lg:pb-8">
           {/* Header */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
@@ -196,7 +196,7 @@ export const ReceiptsPage: React.FC = () => {
           <div className="bg-white rounded-[6px] border border-[#DDE3EA] overflow-hidden">
             {receipts.length > 0 ? (
               <>
-                <ul className="md:hidden divide-y divide-[#E8EDF2]">
+                <ul className="mobile-shell-only lg:hidden divide-y divide-[#E8EDF2]">
                   {receipts.map((r) => {
                     const biz = typeof r.isBusiness === 'boolean' ? r.isBusiness : Boolean((r as any).business ?? true);
                     return (
@@ -249,7 +249,7 @@ export const ReceiptsPage: React.FC = () => {
                   })}
                 </ul>
 
-                <div className="hidden md:block overflow-x-auto">
+                <div className="desktop-shell-only hidden lg:block overflow-x-auto">
                   <table className="w-full text-left text-[13px] text-[#172B4D]">
                     <thead className="bg-[#F8FAFC] text-[#64748B] text-[12px] font-medium border-b border-[#E8EDF2]">
                       <tr>

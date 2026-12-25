@@ -48,7 +48,7 @@ export const AskBillStackPage: React.FC = () => {
       <div className="flex-1 flex max-w-7xl w-full mx-auto">
         <Sidebar onOpenUpload={() => setIsUploadOpen(true)} />
 
-        <main className="flex-1 p-4 sm:p-6 md:p-8 space-y-6 pb-20 md:pb-8">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 space-y-6 pb-28 lg:pb-8">
           <div className="space-y-6 max-w-5xl mx-auto">
             {/* Search Header */}
             <div className="bg-white border border-[#DDE3EA] p-6 rounded-[6px] space-y-5">

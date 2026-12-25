@@ -83,16 +83,16 @@ export const Navbar: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => window.dispatchEvent(new CustomEvent('toggle-mobile-sidebar'))}
-                  className="w-10 h-10 -ml-1.5 flex items-center justify-center rounded-[6px] text-[#172B4D] hover:bg-[#F5F7FA] transition-colors md:hidden shrink-0"
+                  className="mobile-shell-flex w-10 h-10 -ml-1.5 flex items-center justify-center rounded-[6px] text-[#172B4D] hover:bg-[#F5F7FA] transition-colors lg:hidden shrink-0"
                   aria-label="Open menu"
                 >
                   <Menu className="w-5 h-5" strokeWidth={1.75} />
                 </button>
-                <div className="flex md:hidden items-center gap-2 min-w-0">
+                <div className="mobile-shell-flex flex lg:hidden items-center gap-2 min-w-0">
                   <img src="/logo.png" alt="Dhanvarya" width={40} height={28} className="h-7 w-auto object-contain shrink-0" />
                   <span className="text-[14px] font-semibold text-[#172B4D] truncate">{breadcrumb.mobileLabel || breadcrumb.label}</span>
                 </div>
-                <nav aria-label="Breadcrumb" className="hidden md:flex items-center gap-1.5 text-[13px] min-w-0">
+                <nav aria-label="Breadcrumb" className="desktop-shell-only hidden lg:flex items-center gap-1.5 text-[13px] min-w-0">
                   <span className="text-[#8492A6]">{breadcrumb.section}</span>
                   <span className="text-[#CBD5E1]">/</span>
                   <span className="font-medium text-[#172B4D] truncate">{breadcrumb.label}</span>
@@ -109,7 +109,7 @@ export const Navbar: React.FC = () => {
                 <Link to="/faq" className="text-sm font-medium text-[#64748B] hover:text-[#172B4D] transition-colors">FAQ</Link>
               </nav>
             ) : (
-              <form onSubmit={handleSearchSubmit} className="hidden md:flex flex-1 max-w-md ml-auto mr-2">
+              <form onSubmit={handleSearchSubmit} className="desktop-shell-only hidden lg:flex flex-1 max-w-md ml-auto mr-2">
                 <div className="relative w-full">
                   <Search className="w-4 h-4 text-[#8492A6] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.6} />
                   <input
@@ -130,13 +130,13 @@ export const Navbar: React.FC = () => {
 
             {/* Right */}
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-              {/* Compact Mobile App / APK Download Icon (always visible on phone & desktop) */}
+              {/* Compact Mobile App / APK Download Icon (hidden inside installed APK/standalone PWA) */}
               <button
                 type="button"
                 onClick={() => setIsDownloadOpen(true)}
                 title="Download Android App / Install on Phone"
                 aria-label="Download Android App"
-                className="inline-flex items-center justify-center w-8 h-8 rounded-[6px] border border-[#DDE3EA] bg-white text-[#14283F] hover:bg-[#F5F7FA] hover:border-[#14283F] transition-colors"
+                className="hide-in-installed-app inline-flex items-center justify-center w-8 h-8 rounded-[6px] border border-[#DDE3EA] bg-white text-[#14283F] hover:bg-[#F5F7FA] hover:border-[#14283F] transition-colors"
               >
                 <Smartphone className="w-4 h-4" strokeWidth={1.7} />
               </button>

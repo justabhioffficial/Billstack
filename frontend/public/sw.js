@@ -2,7 +2,7 @@
 // Provides offline navigation fallback, static asset caching, safe network-restore sync messaging,
 // periodic static-shell refresh, and Web Push notification handling.
 // SECURITY: NEVER caches private financial API responses, auth tokens, or silently submits expenses.
-const CACHE_NAME = 'dhanvarya-v5.3.1';
+const CACHE_NAME = 'dhanvarya-v5.4.0';
 const STATIC_ASSETS = [
   '/',
   '/index.html',

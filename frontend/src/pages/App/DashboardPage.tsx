@@ -147,9 +147,9 @@ export const DashboardPage: React.FC = () => {
       <div className="flex-1 flex flex-col min-w-0">
         <Navbar />
 
-        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5 sm:space-y-6 pb-28 md:pb-10 max-w-[1360px] w-full">
+        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5 sm:space-y-6 pb-28 lg:pb-10 max-w-[1360px] w-full">
           {/* MOBILE-FIRST APP OVERVIEW (matches native phone app samples, zero desktop squeezing!) */}
-          <div className="md:hidden space-y-4">
+          <div className="mobile-shell-only lg:hidden space-y-4">
             {/* Compact Month Row */}
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
@@ -289,7 +289,7 @@ export const DashboardPage: React.FC = () => {
           </div>
 
           {/* Section A: Desktop Page Header (hidden on smartphone) */}
-          <div className="hidden md:flex flex-row items-center justify-between gap-4">
+          <div className="desktop-shell-only hidden lg:flex flex-row items-center justify-between gap-4">
             <div className="flex items-baseline gap-3 flex-wrap">
               <h1 className="text-[26px] leading-tight font-semibold text-[#172B4D] tracking-[-0.015em]">
                 Expense overview
@@ -388,7 +388,7 @@ export const DashboardPage: React.FC = () => {
           )}
 
           {/* Section B: Desktop Unified Financial Summary Strip */}
-          <section aria-label="Financial summary" className="hidden md:block bg-white border border-[#DDE3EA] rounded-[6px]">
+          <section aria-label="Financial summary" className="desktop-shell-only hidden lg:block bg-white border border-[#DDE3EA] rounded-[6px]">
             {isLoading && !report ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 lg:divide-x divide-[#E8EDF2]">
                 {[0, 1, 2, 3].map((i) => (
@@ -614,7 +614,7 @@ export const DashboardPage: React.FC = () => {
           </div>
 
           {/* Section E: Recent Transactions */}
-          <section className={`bg-white border border-[#DDE3EA] rounded-[6px] overflow-hidden ${mobileTxView === 'category' ? 'hidden md:block' : ''}`}>
+          <section className={`bg-white border border-[#DDE3EA] rounded-[6px] overflow-hidden ${mobileTxView === 'category' ? 'desktop-shell-only hidden lg:block' : ''}`}>
             <div className="px-5 py-4 border-b border-[#E8EDF2] flex items-center justify-between gap-2">
               <h2 className="text-[15px] font-semibold text-[#172B4D]">Recent transactions</h2>
               <Link
@@ -629,7 +629,7 @@ export const DashboardPage: React.FC = () => {
             {recentReceipts.length > 0 ? (
               <>
                 {/* Mobile stacked transaction list (zero horizontal overflow!) */}
-                <ul className="md:hidden divide-y divide-[#E8EDF2]">
+                <ul className="mobile-shell-only lg:hidden divide-y divide-[#E8EDF2]">
                   {recentReceipts.map((r) => {
                     const biz = getIsBusiness(r);
                     return (
@@ -665,7 +665,7 @@ export const DashboardPage: React.FC = () => {
                 </ul>
 
                 {/* Tablet/Desktop table */}
-                <div className="hidden md:block overflow-x-auto">
+                <div className="desktop-shell-only hidden lg:block overflow-x-auto">
                   <table className="w-full text-left border-collapse">
                     <thead>
                       <tr className="bg-[#F8FAFC] border-b border-[#E8EDF2] text-[12px] font-medium text-[#64748B]">

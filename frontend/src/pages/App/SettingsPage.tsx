@@ -129,7 +129,7 @@ export const SettingsPage: React.FC = () => {
       <div className="flex-1 flex max-w-7xl w-full mx-auto">
         <Sidebar onOpenUpload={() => setIsUploadOpen(true)} />
 
-        <main className="flex-1 p-4 sm:p-6 md:p-8 space-y-6 pb-20 md:pb-8 max-w-3xl">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 space-y-6 pb-28 lg:pb-8 max-w-3xl">
           <div>
             <h1 className="text-2xl font-bold text-slate-900">Account Settings</h1>
             <p className="text-xs text-slate-500">Update your profile, security settings, and data options</p>

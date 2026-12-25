@@ -10,7 +10,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({ onOpenUpload }) => {
   return (
     <nav
       aria-label="Primary mobile navigation"
-      className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-[#DDE3EA] px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+      className="mobile-shell-only lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-[#DDE3EA] px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
     >
       <div className="grid grid-cols-5 items-end max-w-md mx-auto">
         <NavLink

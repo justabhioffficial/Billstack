@@ -16,6 +16,23 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
     <noscript><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
+    <script>
+      (function() {
+        try {
+          var ua = navigator.userAgent || '';
+          var isPhoneUA = /Android.*Mobile|iPhone|iPod|IEMobile|BlackBerry|Opera Mini/i.test(ua);
+          var isTwa = document.referrer && document.referrer.indexOf('android-app://') === 0;
+          var isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+          var smallScreen = Math.min(window.screen.width || 9999, window.screen.height || 9999) < 768;
+          if (isPhoneUA || isTwa || (isStandalone && smallScreen)) {
+            document.documentElement.classList.add('force-mobile-app');
+          }
+          if (isTwa || isStandalone) {
+            document.documentElement.classList.add('is-standalone-app');
+          }
+        } catch (e) {}
+      })();
+    </script>
     <style>
       [id*="netlify"],
       [class*="netlify"],

@@ -47,7 +47,7 @@ export const FounderDashboardPage: React.FC = () => {
       <div className="flex-1 flex max-w-7xl w-full mx-auto">
         <Sidebar onOpenUpload={() => setIsUploadOpen(true)} />
 
-        <main className="flex-1 p-4 sm:p-6 md:p-8 space-y-8 pb-20 md:pb-8">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 space-y-8 pb-28 lg:pb-8">
           {/* Top Bar */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-3">

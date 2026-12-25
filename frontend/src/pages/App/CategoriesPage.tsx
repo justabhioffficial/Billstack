@@ -72,7 +72,7 @@ export const CategoriesPage: React.FC = () => {
       <div className="flex-1 flex max-w-7xl w-full mx-auto">
         <Sidebar onOpenUpload={() => setIsUploadOpen(true)} />
 
-        <main className="flex-1 p-4 sm:p-6 md:p-8 space-y-8 pb-20 md:pb-8">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 space-y-8 pb-28 lg:pb-8">
           <div>
             <h1 className="text-2xl font-bold text-slate-900">Categories & Rules</h1>
             <p className="text-xs text-slate-500">Manage expense categories and custom vendor auto-tagging rules</p>
