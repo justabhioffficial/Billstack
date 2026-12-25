@@ -69,7 +69,7 @@ export const Navbar: React.FC = () => {
   return (
     <>
       <header className="sticky top-0 z-30 bg-white border-b border-[#DDE3EA] shrink-0">
-        <div className={`${isAppRoute ? 'px-4 sm:px-6' : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'}`}>
+        <div className={`${isAppRoute ? 'px-3 sm:px-6' : 'max-w-7xl mx-auto px-3 sm:px-6 lg:px-8'}`}>
           <div className={`flex justify-between items-center gap-4 ${isAppRoute ? 'h-14' : 'h-16'}`}>
             {/* Left */}
             {!isAppRoute ? (
@@ -138,15 +138,16 @@ export const Navbar: React.FC = () => {
               </button>
 
               {!isAuthenticated ? (
-                <div className="flex items-center gap-2.5">
-                  <Link to="/login" className="text-sm font-medium text-[#172B4D] hover:text-[#087F5B] px-3 py-1.5">
+                <div className="flex items-center gap-1.5 sm:gap-2.5">
+                  <Link to="/login" className="text-xs sm:text-sm font-medium text-[#172B4D] hover:text-[#087F5B] px-2 sm:px-3 py-1.5 whitespace-nowrap">
                     Sign in
                   </Link>
                   <Link
                     to="/register"
-                    className="text-sm font-medium text-white bg-[#087F5B] hover:bg-[#066649] px-4 py-2 rounded-[6px] transition-colors"
+                    className="text-xs sm:text-sm font-medium text-white bg-[#087F5B] hover:bg-[#066649] px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-[6px] transition-colors whitespace-nowrap"
                   >
-                    Create account
+                    <span className="sm:hidden">Sign up</span>
+                    <span className="hidden sm:inline">Create account</span>
                   </Link>
                 </div>
               ) : (
