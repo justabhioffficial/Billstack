@@ -21,13 +21,33 @@ export interface AuthResponse {
 export type OcrStatus = 'UPLOADED' | 'PROCESSING' | 'NEEDS_REVIEW' | 'COMPLETED' | 'FAILED';
 export type ReceiptSource = 'WEB' | 'MOBILE' | 'WHATSAPP' | 'API' | 'MANUAL';
 
+export interface ReceiptField {
+  fieldName: string;
+  fieldValue?: string;
+  originalValue?: string;
+  confidence?: number;
+  confidenceSource?: string;
+  evidenceText?: string;
+  parsingStatus?: string;
+  validationStatus?: string;
+  manuallyCorrected: boolean;
+}
+
 export interface Receipt {
   id: string;
   userId: string;
   vendorName?: string;
   receiptDate?: string;
   totalAmount?: number;
+  subtotalAmount?: number;
+  taxableAmount?: number;
   taxAmount?: number;
+  cgstAmount?: number;
+  sgstAmount?: number;
+  igstAmount?: number;
+  discountAmount?: number;
+  additionalCharges?: number;
+  taxInclusive?: boolean;
   currency: string;
   receiptNumber?: string;
   paymentMode?: string;
@@ -42,7 +62,15 @@ export interface Receipt {
   source: ReceiptSource;
   ocrStatus: OcrStatus;
   ocrRawText?: string;
+  ocrEngine?: string;
+  ocrEngineConfidence?: number;
   overallConfidence?: number;
+  validationStatus?: 'VALID' | 'WARNING' | 'INVALID';
+  validationSummary?: string;
+  validationIssues?: string[];
+  verifiedBy?: string;
+  verifiedAt?: string;
+  fields?: ReceiptField[];
   fileUrl?: string;
   createdAt: string;
 }

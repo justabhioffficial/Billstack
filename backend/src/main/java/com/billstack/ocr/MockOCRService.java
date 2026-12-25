@@ -35,6 +35,9 @@ public class MockOCRService implements OCRService {
             rawText = "Reliance Digital / Office Supplies\nTax Invoice No: RD-2026-0491\nDate: " + LocalDate.now().toString() + "\nDesk Accessories & Paper: ₹ 1490.00\nCGST: ₹ 134.10\nSGST: ₹ 134.10\nGRAND TOTAL: ₹ 1758.20\nPaid via Cash";
         }
 
-        return parser.parseText(rawText);
+        OcrResultDto dto = parser.parseText(rawText);
+        dto.setOcrEngine("MOCK");
+        dto.setOcrEngineConfidence(new BigDecimal("95.00"));
+        return dto;
     }
 }

@@ -250,7 +250,7 @@ class ReceiptTextParserTest {
     }
 
     @Test
-    @DisplayName("Heals Tesseract Rupee symbol misreads (€ / 7 prefix) using Amount in Words and Subtotal")
+    @DisplayName("Preserves suspicious extracted tax for validation instead of silently altering numbers, heals ₹ symbol prefix")
     void testTesseractRupeeMisreadHealing() {
         String text = """
                 N NextGen Digital
@@ -269,8 +269,10 @@ class ReceiptTextParserTest {
 
         OcrResultDto result = parser.parseText(text);
         assertEquals("NextGen Digital", result.getVendorName());
+        assertEquals(new BigDecimal("5000.00"), result.getSubtotalAmount());
         assertEquals(new BigDecimal("5900.00"), result.getTotalAmount());
-        assertEquals(new BigDecimal("900.00"), result.getTaxAmount());
+        // Must NEVER silently fabricate tax = total - subtotal; preserve raw parsed tax so FinancialValidationService flags it!
+        assertEquals(new BigDecimal("14900.00"), result.getTaxAmount());
         assertEquals("INV-2026-0491", result.getReceiptNumber());
         assertEquals("UPI", result.getPaymentMode());
         assertEquals("INR", result.getCurrency());

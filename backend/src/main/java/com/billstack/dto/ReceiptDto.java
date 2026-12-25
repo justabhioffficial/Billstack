@@ -2,6 +2,7 @@ package com.billstack.dto;
 
 import com.billstack.entity.Receipt;
 import java.math.BigDecimal;
+import java.util.List;
 
 public class ReceiptDto {
     private String id;
@@ -9,7 +10,15 @@ public class ReceiptDto {
     private String vendorName;
     private String receiptDate;
     private BigDecimal totalAmount;
+    private BigDecimal subtotalAmount;
+    private BigDecimal taxableAmount;
     private BigDecimal taxAmount;
+    private BigDecimal cgstAmount;
+    private BigDecimal sgstAmount;
+    private BigDecimal igstAmount;
+    private BigDecimal discountAmount;
+    private BigDecimal additionalCharges;
+    private Boolean taxInclusive;
     private String currency;
     private String receiptNumber;
     private String paymentMode;
@@ -24,7 +33,15 @@ public class ReceiptDto {
     private String source;
     private String ocrStatus;
     private String ocrRawText;
+    private String ocrEngine;
+    private BigDecimal ocrEngineConfidence;
     private BigDecimal overallConfidence;
+    private String validationStatus;
+    private String validationSummary;
+    private List<String> validationIssues;
+    private String verifiedBy;
+    private String verifiedAt;
+    private List<ReceiptFieldDto> fields;
     private String fileUrl;
     private String createdAt;
 
@@ -37,7 +54,15 @@ public class ReceiptDto {
         dto.setVendorName(receipt.getVendorName());
         dto.setReceiptDate(receipt.getReceiptDate() != null ? receipt.getReceiptDate().toString() : null);
         dto.setTotalAmount(receipt.getTotalAmount());
+        dto.setSubtotalAmount(receipt.getSubtotalAmount());
+        dto.setTaxableAmount(receipt.getTaxableAmount());
         dto.setTaxAmount(receipt.getTaxAmount());
+        dto.setCgstAmount(receipt.getCgstAmount());
+        dto.setSgstAmount(receipt.getSgstAmount());
+        dto.setIgstAmount(receipt.getIgstAmount());
+        dto.setDiscountAmount(receipt.getDiscountAmount());
+        dto.setAdditionalCharges(receipt.getAdditionalCharges());
+        dto.setTaxInclusive(receipt.getTaxInclusive());
         dto.setCurrency(receipt.getCurrency());
         dto.setReceiptNumber(receipt.getReceiptNumber());
         dto.setPaymentMode(receipt.getPaymentMode());
@@ -52,7 +77,18 @@ public class ReceiptDto {
         dto.setSource(receipt.getSource());
         dto.setOcrStatus(receipt.getOcrStatus());
         dto.setOcrRawText(receipt.getOcrRawText());
+        dto.setOcrEngine(receipt.getOcrEngine());
+        dto.setOcrEngineConfidence(receipt.getOcrEngineConfidence());
         dto.setOverallConfidence(receipt.getOverallConfidence());
+        dto.setValidationStatus(receipt.getValidationStatus());
+        dto.setValidationSummary(receipt.getValidationSummary());
+        if (receipt.getValidationSummary() != null && !receipt.getValidationSummary().isBlank()) {
+            dto.setValidationIssues(List.of(receipt.getValidationSummary().split("\\s*\\|\\s*")));
+        } else {
+            dto.setValidationIssues(List.of());
+        }
+        dto.setVerifiedBy(receipt.getVerifiedBy());
+        dto.setVerifiedAt(receipt.getVerifiedAt() != null ? receipt.getVerifiedAt().toString() : null);
         dto.setFileUrl(fileUrl);
         dto.setCreatedAt(receipt.getCreatedAt() != null ? receipt.getCreatedAt().toString() : null);
         return dto;
@@ -73,8 +109,32 @@ public class ReceiptDto {
     public BigDecimal getTotalAmount() { return totalAmount; }
     public void setTotalAmount(BigDecimal totalAmount) { this.totalAmount = totalAmount; }
 
+    public BigDecimal getSubtotalAmount() { return subtotalAmount; }
+    public void setSubtotalAmount(BigDecimal subtotalAmount) { this.subtotalAmount = subtotalAmount; }
+
+    public BigDecimal getTaxableAmount() { return taxableAmount; }
+    public void setTaxableAmount(BigDecimal taxableAmount) { this.taxableAmount = taxableAmount; }
+
     public BigDecimal getTaxAmount() { return taxAmount; }
     public void setTaxAmount(BigDecimal taxAmount) { this.taxAmount = taxAmount; }
+
+    public BigDecimal getCgstAmount() { return cgstAmount; }
+    public void setCgstAmount(BigDecimal cgstAmount) { this.cgstAmount = cgstAmount; }
+
+    public BigDecimal getSgstAmount() { return sgstAmount; }
+    public void setSgstAmount(BigDecimal sgstAmount) { this.sgstAmount = sgstAmount; }
+
+    public BigDecimal getIgstAmount() { return igstAmount; }
+    public void setIgstAmount(BigDecimal igstAmount) { this.igstAmount = igstAmount; }
+
+    public BigDecimal getDiscountAmount() { return discountAmount; }
+    public void setDiscountAmount(BigDecimal discountAmount) { this.discountAmount = discountAmount; }
+
+    public BigDecimal getAdditionalCharges() { return additionalCharges; }
+    public void setAdditionalCharges(BigDecimal additionalCharges) { this.additionalCharges = additionalCharges; }
+
+    public Boolean getTaxInclusive() { return taxInclusive; }
+    public void setTaxInclusive(Boolean taxInclusive) { this.taxInclusive = taxInclusive; }
 
     public String getCurrency() { return currency; }
     public void setCurrency(String currency) { this.currency = currency; }
@@ -118,8 +178,32 @@ public class ReceiptDto {
     public String getOcrRawText() { return ocrRawText; }
     public void setOcrRawText(String ocrRawText) { this.ocrRawText = ocrRawText; }
 
+    public String getOcrEngine() { return ocrEngine; }
+    public void setOcrEngine(String ocrEngine) { this.ocrEngine = ocrEngine; }
+
+    public BigDecimal getOcrEngineConfidence() { return ocrEngineConfidence; }
+    public void setOcrEngineConfidence(BigDecimal ocrEngineConfidence) { this.ocrEngineConfidence = ocrEngineConfidence; }
+
     public BigDecimal getOverallConfidence() { return overallConfidence; }
     public void setOverallConfidence(BigDecimal overallConfidence) { this.overallConfidence = overallConfidence; }
+
+    public String getValidationStatus() { return validationStatus; }
+    public void setValidationStatus(String validationStatus) { this.validationStatus = validationStatus; }
+
+    public String getValidationSummary() { return validationSummary; }
+    public void setValidationSummary(String validationSummary) { this.validationSummary = validationSummary; }
+
+    public List<String> getValidationIssues() { return validationIssues; }
+    public void setValidationIssues(List<String> validationIssues) { this.validationIssues = validationIssues; }
+
+    public String getVerifiedBy() { return verifiedBy; }
+    public void setVerifiedBy(String verifiedBy) { this.verifiedBy = verifiedBy; }
+
+    public String getVerifiedAt() { return verifiedAt; }
+    public void setVerifiedAt(String verifiedAt) { this.verifiedAt = verifiedAt; }
+
+    public List<ReceiptFieldDto> getFields() { return fields; }
+    public void setFields(List<ReceiptFieldDto> fields) { this.fields = fields; }
 
     public String getFileUrl() { return fileUrl; }
     public void setFileUrl(String fileUrl) { this.fileUrl = fileUrl; }

@@ -178,6 +178,7 @@ export const receiptApi = {
     formData.append('source', source);
     return api.post<ApiResponse<Receipt>>('/receipts', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 60000,
     });
   },
   getReceipts: (params: Record<string, any>) => api.get<ApiResponse<PagedResponse<Receipt>>>('/receipts', { params }),

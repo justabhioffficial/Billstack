@@ -131,8 +131,12 @@ public class PaddleOCRService implements OCRService {
         OcrResultDto emptyResult = new OcrResultDto();
         emptyResult.setRawText(message);
         emptyResult.setCurrency("INR");
+        emptyResult.setOcrEngine("NONE");
+        emptyResult.setOcrEngineConfidence(BigDecimal.ZERO);
         emptyResult.setOverallConfidence(BigDecimal.ZERO);
         emptyResult.setFieldConfidences(new HashMap<>());
+        emptyResult.setFieldEvidence(new HashMap<>());
+        emptyResult.setFieldParsingStatus(new HashMap<>());
         return emptyResult;
     }
 
@@ -161,6 +165,8 @@ public class PaddleOCRService implements OCRService {
             }
 
             OcrResultDto dto = parser.parseText(cleaned);
+            dto.setOcrEngine("PDFBOX");
+            dto.setOcrEngineConfidence(new BigDecimal("98.00"));
             double parserConf = dto.getOverallConfidence() != null ? dto.getOverallConfidence().doubleValue() : 0.0;
             double blended = (parserConf * 0.75) + (98.0 * 0.25);
             dto.setOverallConfidence(BigDecimal.valueOf(blended).setScale(2, RoundingMode.HALF_UP));
@@ -222,6 +228,10 @@ public class PaddleOCRService implements OCRService {
 
     private OcrResultDto buildBlendedDto(String rawText, double engineConf) {
         OcrResultDto dto = parser.parseText(rawText);
+        dto.setOcrEngine("TESSERACT");
+        if (engineConf > 0) {
+            dto.setOcrEngineConfidence(BigDecimal.valueOf(engineConf).setScale(2, RoundingMode.HALF_UP));
+        }
         double parserConf = dto.getOverallConfidence() != null ? dto.getOverallConfidence().doubleValue() : 0.0;
         double blended = engineConf > 0
                 ? (parserConf * 0.72) + (engineConf * 0.28)
@@ -505,11 +515,15 @@ public class PaddleOCRService implements OCRService {
                     if ("SUCCESS".equalsIgnoreCase(node.path("status").asText())) {
                         String rawText = node.path("extractedText").asText("");
                         OcrResultDto dto = parser.parseText(rawText);
+                        dto.setOcrEngine("PYTHON_OCR");
 
                         double parserConf = dto.getOverallConfidence() != null
                                 ? dto.getOverallConfidence().doubleValue() : 0.0;
-                        double engineConf = node.path("confidence").asDouble(parserConf);
-                        double blended = (parserConf * 0.70) + (engineConf * 0.30);
+                        double engineConf = node.path("confidence").asDouble(-1.0);
+                        if (engineConf >= 0) {
+                            dto.setOcrEngineConfidence(BigDecimal.valueOf(engineConf).setScale(2, RoundingMode.HALF_UP));
+                        }
+                        double blended = engineConf >= 0 ? (parserConf * 0.70) + (engineConf * 0.30) : parserConf;
                         dto.setOverallConfidence(BigDecimal.valueOf(blended).setScale(2, RoundingMode.HALF_UP));
                         return dto;
                     } else {

@@ -21,6 +21,24 @@ public class ReceiptField {
     @Column(name = "field_value", length = 512)
     private String fieldValue;
 
+    @Column(name = "original_value", length = 512)
+    private String originalValue;
+
+    @Column(name = "evidence_text", length = 512)
+    private String evidenceText;
+
+    @Column(name = "parsing_status", length = 30)
+    private String parsingStatus;
+
+    @Column(name = "validation_status", length = 30)
+    private String validationStatus;
+
+    @Column(name = "confidence_source", length = 30)
+    private String confidenceSource;
+
+    @Column(name = "manually_corrected", nullable = false)
+    private boolean manuallyCorrected = false;
+
     @Column(precision = 5, scale = 2)
     private BigDecimal confidence;
 
@@ -39,6 +57,7 @@ public class ReceiptField {
         this.receiptId = receiptId;
         this.fieldName = fieldName;
         this.fieldValue = fieldValue;
+        this.originalValue = fieldValue;
         this.confidence = confidence;
     }
 
@@ -53,6 +72,24 @@ public class ReceiptField {
 
     public String getFieldValue() { return fieldValue; }
     public void setFieldValue(String fieldValue) { this.fieldValue = fieldValue; }
+
+    public String getOriginalValue() { return originalValue; }
+    public void setOriginalValue(String originalValue) { this.originalValue = originalValue; }
+
+    public String getEvidenceText() { return evidenceText; }
+    public void setEvidenceText(String evidenceText) { this.evidenceText = evidenceText; }
+
+    public String getParsingStatus() { return parsingStatus; }
+    public void setParsingStatus(String parsingStatus) { this.parsingStatus = parsingStatus; }
+
+    public String getValidationStatus() { return validationStatus; }
+    public void setValidationStatus(String validationStatus) { this.validationStatus = validationStatus; }
+
+    public String getConfidenceSource() { return confidenceSource; }
+    public void setConfidenceSource(String confidenceSource) { this.confidenceSource = confidenceSource; }
+
+    public boolean isManuallyCorrected() { return manuallyCorrected; }
+    public void setManuallyCorrected(boolean manuallyCorrected) { this.manuallyCorrected = manuallyCorrected; }
 
     public BigDecimal getConfidence() { return confidence; }
     public void setConfidence(BigDecimal confidence) { this.confidence = confidence; }

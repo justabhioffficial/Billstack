@@ -4,8 +4,10 @@ import com.billstack.common.PagedResponse;
 import com.billstack.common.exception.BadRequestException;
 import com.billstack.common.exception.ResourceNotFoundException;
 import com.billstack.common.exception.UnauthorizedException;
+import com.billstack.dto.FinancialValidationResult;
 import com.billstack.dto.OcrResultDto;
 import com.billstack.dto.ReceiptDto;
+import com.billstack.dto.ReceiptFieldDto;
 import com.billstack.dto.UpdateReceiptRequest;
 import com.billstack.entity.Category;
 import com.billstack.entity.Receipt;
@@ -29,6 +31,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.*;
 
 @Service
@@ -42,11 +45,18 @@ public class ReceiptService {
     private final CategorizationService categorizationService;
     private final UsageLimitService usageLimitService;
     private final ReferralService referralService;
+    private final FinancialValidationService financialValidationService;
+    private final AuditService auditService;
     private final TransactionTemplate txTemplate;
 
     private static final Set<String> ALLOWED_MIME_TYPES = new HashSet<>(Arrays.asList(
             "image/jpeg", "image/png", "image/jpg", "application/pdf"
     ));
+
+    private static final Set<String> TRACKED_FIELDS = Set.of(
+            "vendor", "date", "total", "subtotal", "tax", "cgst", "sgst", "igst",
+            "discount", "additionalCharges", "invoiceNo", "paymentMode", "currency"
+    );
 
     public ReceiptService(
             ReceiptRepository receiptRepository,
@@ -57,6 +67,8 @@ public class ReceiptService {
             CategorizationService categorizationService,
             UsageLimitService usageLimitService,
             ReferralService referralService,
+            FinancialValidationService financialValidationService,
+            AuditService auditService,
             PlatformTransactionManager transactionManager
     ) {
         this.receiptRepository = receiptRepository;
@@ -67,11 +79,12 @@ public class ReceiptService {
         this.categorizationService = categorizationService;
         this.usageLimitService = usageLimitService;
         this.referralService = referralService;
+        this.financialValidationService = financialValidationService;
+        this.auditService = auditService;
         this.txTemplate = new TransactionTemplate(transactionManager);
     }
 
     public ReceiptDto uploadAndProcessReceipt(MultipartFile file, String userId, String source) {
-        // 1. Validate File
         if (file.isEmpty()) {
             throw new BadRequestException("Please select a valid receipt image or PDF file.");
         }
@@ -85,13 +98,11 @@ public class ReceiptService {
             throw new BadRequestException("File size exceeds maximum limit of 10MB.");
         }
 
-        // Validate File Signature / Magic Bytes
         validateMagicBytes(file);
 
-        // 2. Check & increment monthly usage in its own short REQUIRES_NEW transaction (releases DB lock immediately!)
+        // Check & increment monthly usage in its own short REQUIRES_NEW transaction
         usageLimitService.checkAndIncrementUsage(userId);
 
-        // 3. Store File securely
         final String fileKey;
         try {
             fileKey = storageService.store(file, userId);
@@ -100,7 +111,6 @@ public class ReceiptService {
             throw ex;
         }
 
-        // 4. Persist initial PROCESSING receipt record in a short transaction (no lock held during OCR!)
         final String originalFilename = file.getOriginalFilename() != null ? file.getOriginalFilename() : "receipt";
         final String finalMimeType = mimeType;
         final long fileSize = file.getSize();
@@ -119,7 +129,7 @@ public class ReceiptService {
             return receiptRepository.save(r);
         });
 
-        // 5. Run OCR COMPLETELY OUTSIDE any database transaction or row lock
+        // Run OCR COMPLETELY OUTSIDE any database transaction or row lock
         OcrResultDto ocrResult = null;
         Exception ocrException = null;
         try (InputStream stream = storageService.loadAsResource(fileKey)) {
@@ -128,7 +138,6 @@ public class ReceiptService {
             ocrException = ex;
         }
 
-        // 6. Save extracted fields, run categorization & duplicate check in a short transaction
         final OcrResultDto finalOcr = ocrResult;
         final Exception finalOcrEx = ocrException;
         Receipt savedReceipt;
@@ -139,38 +148,74 @@ public class ReceiptService {
 
                 if (finalOcrEx != null || finalOcr == null) {
                     r.setOcrStatus("FAILED");
+                    r.setValidationStatus(FinancialValidationResult.STATUS_INVALID);
+                    r.setValidationSummary("OCR processing failed. Please enter receipt details manually.");
                     return receiptRepository.save(r);
                 }
 
+                // Populate extracted fields (never fabricate missing optional fields!)
                 r.setVendorName(finalOcr.getVendorName());
                 r.setReceiptDate(finalOcr.getReceiptDate());
                 r.setTotalAmount(finalOcr.getTotalAmount());
+                r.setSubtotalAmount(finalOcr.getSubtotalAmount());
+                r.setTaxableAmount(finalOcr.getTaxableAmount());
                 r.setTaxAmount(finalOcr.getTaxAmount());
+                r.setCgstAmount(finalOcr.getCgstAmount());
+                r.setSgstAmount(finalOcr.getSgstAmount());
+                r.setIgstAmount(finalOcr.getIgstAmount());
+                r.setDiscountAmount(finalOcr.getDiscountAmount());
+                r.setAdditionalCharges(finalOcr.getAdditionalCharges());
+                r.setTaxInclusive(finalOcr.getTaxInclusive());
                 r.setCurrency(finalOcr.getCurrency() != null ? finalOcr.getCurrency() : "INR");
                 r.setReceiptNumber(finalOcr.getReceiptNumber());
                 r.setPaymentMode(finalOcr.getPaymentMode());
                 r.setOcrRawText(finalOcr.getRawText());
+                r.setOcrEngine(finalOcr.getOcrEngine());
+                r.setOcrEngineConfidence(finalOcr.getOcrEngineConfidence());
                 r.setOverallConfidence(finalOcr.getOverallConfidence());
 
                 String categoryId = categorizationService.categorizeVendor(userId, finalOcr.getVendorName());
                 r.setCategoryId(categoryId);
 
-                if (finalOcr.getOverallConfidence() != null && finalOcr.getOverallConfidence().doubleValue() < 80.0
-                        || finalOcr.getTotalAmount() == null || finalOcr.getVendorName() == null
-                        || "Unknown Vendor".equalsIgnoreCase(finalOcr.getVendorName())) {
-                    r.setOcrStatus("NEEDS_REVIEW");
-                } else {
-                    r.setOcrStatus("COMPLETED");
-                }
+                // Deterministic field-specific & financial validation (replaces broken generic < 80% threshold!)
+                FinancialValidationResult validation = financialValidationService.validateOcrResult(finalOcr);
+                r.setValidationStatus(validation.getStatus());
+                r.setValidationSummary(validation.getSummary());
+                r.setOcrStatus(validation.getRecommendedOcrStatus());
 
-                if (finalOcr.getFieldConfidences() != null) {
-                    for (Map.Entry<String, BigDecimal> entry : finalOcr.getFieldConfidences().entrySet()) {
-                        ReceiptField field = new ReceiptField(
-                                r.getId(),
-                                entry.getKey(),
-                                getFieldVal(r, entry.getKey()),
-                                entry.getValue()
+                // Persist auditable field-level metadata with original OCR value preserved forever
+                Map<String, BigDecimal> confs = finalOcr.getFieldConfidences() != null
+                        ? finalOcr.getFieldConfidences() : Collections.emptyMap();
+                Map<String, String> evidenceMap = finalOcr.getFieldEvidence() != null
+                        ? finalOcr.getFieldEvidence() : Collections.emptyMap();
+                Map<String, String> parsingMap = finalOcr.getFieldParsingStatus() != null
+                        ? finalOcr.getFieldParsingStatus() : Collections.emptyMap();
+
+                for (String fieldName : TRACKED_FIELDS) {
+                    String val = getFieldVal(r, fieldName);
+                    BigDecimal conf = confs.get(fieldName);
+                    String ev = evidenceMap.get(fieldName);
+                    String pStatus = parsingMap.getOrDefault(fieldName, val != null ? "EXTRACTED" : "NOT_PRESENT");
+                    String vStatus = validation.getFieldStatuses().getOrDefault(
+                            fieldName,
+                            val != null ? FinancialValidationResult.STATUS_VALID : "MISSING_OPTIONAL"
+                    );
+
+                    // Save metadata for all extracted values, required fields, or fields flagged by validation
+                    boolean isRequired = "vendor".equals(fieldName) || "date".equals(fieldName) || "total".equals(fieldName);
+                    if (val != null || isRequired || conf != null || FinancialValidationResult.STATUS_INVALID.equals(vStatus)
+                            || FinancialValidationResult.STATUS_WARNING.equals(vStatus)) {
+                        ReceiptField field = new ReceiptField(r.getId(), fieldName, val, conf);
+                        field.setOriginalValue(val);
+                        field.setEvidenceText(ev);
+                        field.setParsingStatus(pStatus);
+                        field.setValidationStatus(vStatus);
+                        field.setConfidenceSource(
+                                conf != null && conf.compareTo(BigDecimal.ZERO) > 0
+                                        ? (finalOcr.getOcrEngine() != null ? finalOcr.getOcrEngine() + "_PARSER" : "PARSER")
+                                        : "NONE"
                         );
+                        field.setManuallyCorrected(false);
                         receiptFieldRepository.save(field);
                     }
                 }
@@ -185,12 +230,23 @@ public class ReceiptService {
             throw ex;
         }
 
-        // Trigger viral referral activation when user processes first valid receipt
         try {
             referralService.activateReferralIfEligible(userId);
         } catch (Exception ignored) {}
 
-        return mapToDto(savedReceipt);
+        auditService.logAction(
+                userId,
+                "RECEIPT_UPLOADED",
+                savedReceipt.getId(),
+                null,
+                null,
+                "SUCCESS",
+                "engine=" + savedReceipt.getOcrEngine()
+                        + ", validationStatus=" + savedReceipt.getValidationStatus()
+                        + ", ocrStatus=" + savedReceipt.getOcrStatus()
+        );
+
+        return mapToDto(savedReceipt, true);
     }
 
     @Transactional(readOnly = true)
@@ -208,7 +264,7 @@ public class ReceiptService {
         Pageable pageable = PageRequest.of(page, size, Sort.by("receiptDate").descending().and(Sort.by("createdAt").descending()));
         Page<Receipt> pageResult = receiptRepository.findWithFilters(userId, categoryId, isBusiness, status, startDate, endDate, search, pageable);
 
-        List<ReceiptDto> dtos = pageResult.getContent().stream().map(this::mapToDto).toList();
+        List<ReceiptDto> dtos = pageResult.getContent().stream().map(r -> mapToDto(r, false)).toList();
 
         return new PagedResponse<>(
                 dtos,
@@ -229,7 +285,7 @@ public class ReceiptService {
             throw new UnauthorizedException("You do not have permission to access this receipt.");
         }
 
-        return mapToDto(receipt);
+        return mapToDto(receipt, true);
     }
 
     @Transactional
@@ -241,24 +297,151 @@ public class ReceiptService {
             throw new UnauthorizedException("You do not have permission to modify this receipt.");
         }
 
-        if (request.getVendorName() != null) receipt.setVendorName(request.getVendorName());
+        // Strict backend financial input validation (never trust frontend amounts!)
+        validateUpdateRequest(request);
+
+        Map<String, String> beforeValues = new LinkedHashMap<>();
+        for (String f : TRACKED_FIELDS) {
+            beforeValues.put(f, getFieldVal(receipt, f));
+        }
+
+        if (request.getVendorName() != null) receipt.setVendorName(request.getVendorName().trim());
         if (request.getReceiptDate() != null) receipt.setReceiptDate(request.getReceiptDate());
         if (request.getTotalAmount() != null) receipt.setTotalAmount(request.getTotalAmount());
+        if (request.getSubtotalAmount() != null) receipt.setSubtotalAmount(request.getSubtotalAmount());
         if (request.getTaxAmount() != null) receipt.setTaxAmount(request.getTaxAmount());
-        if (request.getCurrency() != null) receipt.setCurrency(request.getCurrency());
-        if (request.getReceiptNumber() != null) receipt.setReceiptNumber(request.getReceiptNumber());
-        if (request.getPaymentMode() != null) receipt.setPaymentMode(request.getPaymentMode());
+        if (request.getCgstAmount() != null) receipt.setCgstAmount(request.getCgstAmount());
+        if (request.getSgstAmount() != null) receipt.setSgstAmount(request.getSgstAmount());
+        if (request.getIgstAmount() != null) receipt.setIgstAmount(request.getIgstAmount());
+        if (request.getDiscountAmount() != null) receipt.setDiscountAmount(request.getDiscountAmount());
+        if (request.getAdditionalCharges() != null) receipt.setAdditionalCharges(request.getAdditionalCharges());
+        if (request.getTaxInclusive() != null) receipt.setTaxInclusive(request.getTaxInclusive());
+        if (request.getCurrency() != null && !request.getCurrency().isBlank()) {
+            receipt.setCurrency(request.getCurrency().trim().toUpperCase());
+        }
+        if (request.getReceiptNumber() != null) {
+            String trimmedInv = request.getReceiptNumber().trim();
+            receipt.setReceiptNumber(trimmedInv.isEmpty() ? null : trimmedInv);
+        }
+        if (request.getPaymentMode() != null) {
+            String trimmedMode = request.getPaymentMode().trim();
+            receipt.setPaymentMode(trimmedMode.isEmpty() ? null : trimmedMode);
+        }
         if (request.getCategoryId() != null) receipt.setCategoryId(request.getCategoryId());
         if (request.getIsBusiness() != null) receipt.setBusiness(request.getIsBusiness());
 
-        // When user edits receipt, mark status as COMPLETED
-        receipt.setOcrStatus("COMPLETED");
+        // Cross-check final tax vs total on the backend
+        if (receipt.getTaxAmount() != null && receipt.getTotalAmount() != null
+                && receipt.getTotalAmount().compareTo(BigDecimal.ZERO) > 0
+                && receipt.getTaxAmount().compareTo(receipt.getTotalAmount()) >= 0) {
+            throw new BadRequestException("Tax / GST amount cannot equal or exceed the total payable amount.");
+        }
 
-        // Validate duplicate receipt in this month before saving update
-        checkForDuplicateReceipt(userId, receipt.getId(), receipt.getReceiptNumber(), receipt.getVendorName(), receipt.getTotalAmount(), receipt.getReceiptDate());
+        // Check duplicate receipt in this month before persisting
+        checkForDuplicateReceipt(userId, receipt.getId(), receipt.getReceiptNumber(),
+                receipt.getVendorName(), receipt.getTotalAmount(), receipt.getReceiptDate());
+
+        // Re-run deterministic financial validation on the corrected record (no blind COMPLETED!)
+        FinancialValidationResult validation = financialValidationService.validateReceipt(receipt, false);
+        receipt.setValidationStatus(validation.getStatus());
+        receipt.setValidationSummary(validation.getSummary());
+        if (FinancialValidationResult.STATUS_INVALID.equals(validation.getStatus())) {
+            receipt.setOcrStatus("NEEDS_REVIEW");
+        } else {
+            receipt.setOcrStatus("COMPLETED");
+            receipt.setVerifiedBy(userId);
+            receipt.setVerifiedAt(LocalDateTime.now());
+        }
 
         receipt = receiptRepository.save(receipt);
-        return mapToDto(receipt);
+
+        // Preserve original OCR values in receipt_fields and record manual correction audit diff
+        List<ReceiptField> existingFields = receiptFieldRepository.findByReceiptId(receipt.getId());
+        Map<String, ReceiptField> fieldMap = new HashMap<>();
+        for (ReceiptField rf : existingFields) {
+            fieldMap.put(rf.getFieldName(), rf);
+        }
+
+        List<String> diffs = new ArrayList<>();
+        for (String f : TRACKED_FIELDS) {
+            String oldVal = beforeValues.get(f);
+            String newVal = getFieldVal(receipt, f);
+            boolean changed = !Objects.equals(oldVal, newVal);
+
+            ReceiptField rf = fieldMap.get(f);
+            if (changed) {
+                diffs.add(f + ": '" + oldVal + "' -> '" + newVal + "'");
+                if (rf == null) {
+                    rf = new ReceiptField(receipt.getId(), f, newVal, null);
+                    rf.setOriginalValue(oldVal);
+                    rf.setConfidenceSource("MANUAL");
+                }
+                // NEVER overwrite rf.originalValue!
+                rf.setFieldValue(newVal);
+                rf.setManuallyCorrected(true);
+                rf.setParsingStatus("MANUAL_EDIT");
+                rf.setValidationStatus(validation.getFieldStatuses().getOrDefault(f, FinancialValidationResult.STATUS_VALID));
+                receiptFieldRepository.save(rf);
+            } else if (rf != null) {
+                String newVStatus = validation.getFieldStatuses().get(f);
+                if (newVStatus != null && !newVStatus.equals(rf.getValidationStatus())) {
+                    rf.setValidationStatus(newVStatus);
+                    receiptFieldRepository.save(rf);
+                }
+            }
+        }
+
+        if (!diffs.isEmpty()) {
+            auditService.logAction(
+                    userId,
+                    "RECEIPT_MANUAL_CORRECTION",
+                    receipt.getId(),
+                    null,
+                    null,
+                    "SUCCESS",
+                    String.join("; ", diffs)
+            );
+        }
+
+        return mapToDto(receipt, true);
+    }
+
+    private void validateUpdateRequest(UpdateReceiptRequest request) {
+        if (request.getVendorName() != null && request.getVendorName().trim().isEmpty()) {
+            throw new BadRequestException("Vendor name cannot be blank.");
+        }
+        if (request.getTotalAmount() != null) {
+            if (request.getTotalAmount().compareTo(BigDecimal.ZERO) <= 0) {
+                throw new BadRequestException("Total payable amount must be greater than zero.");
+            }
+            if (request.getTotalAmount().compareTo(FinancialValidationService.MAX_REASONABLE_AMOUNT) > 0) {
+                throw new BadRequestException("Total amount exceeds the maximum allowed limit.");
+            }
+        }
+        if (request.getTaxAmount() != null && request.getTaxAmount().compareTo(BigDecimal.ZERO) < 0) {
+            throw new BadRequestException("Tax / GST amount cannot be negative.");
+        }
+        if (request.getSubtotalAmount() != null && request.getSubtotalAmount().compareTo(BigDecimal.ZERO) < 0) {
+            throw new BadRequestException("Subtotal amount cannot be negative.");
+        }
+        if (request.getCgstAmount() != null && request.getCgstAmount().compareTo(BigDecimal.ZERO) < 0) {
+            throw new BadRequestException("CGST amount cannot be negative.");
+        }
+        if (request.getSgstAmount() != null && request.getSgstAmount().compareTo(BigDecimal.ZERO) < 0) {
+            throw new BadRequestException("SGST amount cannot be negative.");
+        }
+        if (request.getIgstAmount() != null && request.getIgstAmount().compareTo(BigDecimal.ZERO) < 0) {
+            throw new BadRequestException("IGST amount cannot be negative.");
+        }
+        if (request.getDiscountAmount() != null && request.getDiscountAmount().compareTo(BigDecimal.ZERO) < 0) {
+            throw new BadRequestException("Discount amount cannot be negative.");
+        }
+        if (request.getAdditionalCharges() != null && request.getAdditionalCharges().compareTo(BigDecimal.ZERO) < 0) {
+            throw new BadRequestException("Additional charges cannot be negative.");
+        }
+        if (request.getReceiptDate() != null && request.getReceiptDate().getYear() < 2000) {
+            throw new BadRequestException("Receipt date must be in year 2000 or later.");
+        }
     }
 
     public void checkForDuplicateReceipt(String userId, String excludeId, String receiptNumber, String vendorName, BigDecimal totalAmount, LocalDate receiptDate) {
@@ -294,9 +477,12 @@ public class ReceiptService {
         storageService.delete(receipt.getFileKey());
         receiptFieldRepository.deleteByReceiptId(id);
         receiptRepository.delete(receipt);
+
+        auditService.logAction(userId, "RECEIPT_DELETED", id, null, null, "SUCCESS",
+                "vendor=" + receipt.getVendorName() + ", total=" + receipt.getTotalAmount());
     }
 
-    private ReceiptDto mapToDto(Receipt receipt) {
+    private ReceiptDto mapToDto(Receipt receipt, boolean includeFields) {
         String categoryName = "Other";
         String categoryColor = "#64748B";
 
@@ -309,7 +495,15 @@ public class ReceiptService {
         }
 
         String fileUrl = storageService.getFileUrl(receipt.getFileKey());
-        return ReceiptDto.fromEntity(receipt, categoryName, categoryColor, fileUrl);
+        ReceiptDto dto = ReceiptDto.fromEntity(receipt, categoryName, categoryColor, fileUrl);
+        if (includeFields) {
+            List<ReceiptFieldDto> fields = receiptFieldRepository.findByReceiptId(receipt.getId())
+                    .stream()
+                    .map(ReceiptFieldDto::fromEntity)
+                    .toList();
+            dto.setFields(fields);
+        }
+        return dto;
     }
 
     private String getFieldVal(Receipt receipt, String fieldName) {
@@ -317,9 +511,16 @@ public class ReceiptService {
             case "vendor" -> receipt.getVendorName();
             case "date" -> receipt.getReceiptDate() != null ? receipt.getReceiptDate().toString() : null;
             case "total" -> receipt.getTotalAmount() != null ? receipt.getTotalAmount().toString() : null;
+            case "subtotal" -> receipt.getSubtotalAmount() != null ? receipt.getSubtotalAmount().toString() : null;
             case "tax" -> receipt.getTaxAmount() != null ? receipt.getTaxAmount().toString() : null;
+            case "cgst" -> receipt.getCgstAmount() != null ? receipt.getCgstAmount().toString() : null;
+            case "sgst" -> receipt.getSgstAmount() != null ? receipt.getSgstAmount().toString() : null;
+            case "igst" -> receipt.getIgstAmount() != null ? receipt.getIgstAmount().toString() : null;
+            case "discount" -> receipt.getDiscountAmount() != null ? receipt.getDiscountAmount().toString() : null;
+            case "additionalCharges" -> receipt.getAdditionalCharges() != null ? receipt.getAdditionalCharges().toString() : null;
             case "invoiceNo" -> receipt.getReceiptNumber();
             case "paymentMode" -> receipt.getPaymentMode();
+            case "currency" -> receipt.getCurrency();
             default -> null;
         };
     }
@@ -331,13 +532,10 @@ public class ReceiptService {
             if (read < 4) {
                 throw new BadRequestException("Uploaded file is empty or corrupted.");
             }
-            // Check PNG (89 50 4E 47)
             boolean isPng = (header[0] & 0xFF) == 0x89 && (header[1] & 0xFF) == 0x50 &&
                             (header[2] & 0xFF) == 0x4E && (header[3] & 0xFF) == 0x47;
-            // Check JPG (FF D8 FF)
             boolean isJpg = (header[0] & 0xFF) == 0xFF && (header[1] & 0xFF) == 0xD8 &&
                             (header[2] & 0xFF) == 0xFF;
-            // Check PDF (%PDF -> 25 50 44 46)
             boolean isPdf = (header[0] & 0xFF) == 0x25 && (header[1] & 0xFF) == 0x50 &&
                             (header[2] & 0xFF) == 0x44 && (header[3] & 0xFF) == 0x46;
 

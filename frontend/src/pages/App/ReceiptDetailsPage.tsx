@@ -37,9 +37,11 @@ export const ReceiptDetailsPage: React.FC = () => {
   const [taxAmount, setTaxAmount] = useState<number | ''>('');
   const [currency, setCurrency] = useState('INR');
   const [receiptNumber, setReceiptNumber] = useState('');
-  const [paymentMode, setPaymentMode] = useState('UPI');
+  const [paymentMode, setPaymentMode] = useState('');
   const [categoryId, setCategoryId] = useState('');
   const [isBusiness, setIsBusiness] = useState(true);
+  const [showAuditDetails, setShowAuditDetails] = useState(false);
+  const [showRawText, setShowRawText] = useState(false);
 
   // Interactive Document Viewer State (Zoom / Rotate / Pan)
   const [zoomLevel, setZoomLevel] = useState(1.0);
@@ -72,7 +74,8 @@ export const ReceiptDetailsPage: React.FC = () => {
           setTaxAmount(r.taxAmount != null ? r.taxAmount : '');
           setCurrency(r.currency || 'INR');
           setReceiptNumber(r.receiptNumber || '');
-          setPaymentMode(r.paymentMode || 'UPI');
+          // NEVER silently fabricate 'UPI' when OCR did not find a payment mode!
+          setPaymentMode(r.paymentMode || '');
           setCategoryId(r.categoryId || '');
           setIsBusiness(r.isBusiness);
         }
@@ -211,6 +214,54 @@ export const ReceiptDetailsPage: React.FC = () => {
     } catch (ignored) {}
   };
 
+  const getFieldMeta = (name: string) => receipt?.fields?.find((f) => f.fieldName === name);
+
+  const renderFieldBadge = (name: string, required = false) => {
+    const meta = getFieldMeta(name);
+    if (!meta) return null;
+    if (meta.manuallyCorrected) {
+      return (
+        <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200">
+          Edited
+        </span>
+      );
+    }
+    if (meta.validationStatus === 'INVALID' || (required && (!meta.fieldValue || meta.fieldValue === 'Unknown Vendor'))) {
+      return (
+        <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200">
+          Missing
+        </span>
+      );
+    }
+    if (meta.validationStatus === 'WARNING') {
+      return (
+        <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">
+          Verify
+        </span>
+      );
+    }
+    if (meta.fieldValue) {
+      return (
+        <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+          Verified
+        </span>
+      );
+    }
+    return null;
+  };
+
+  const getFieldBorderClass = (name: string, required = false) => {
+    const meta = getFieldMeta(name);
+    if (!meta) return 'border-slate-300';
+    if (meta.validationStatus === 'INVALID' || (required && (!meta.fieldValue || meta.fieldValue === 'Unknown Vendor'))) {
+      return 'border-rose-400 bg-rose-50/30';
+    }
+    if (meta.validationStatus === 'WARNING') {
+      return 'border-amber-400 bg-amber-50/30';
+    }
+    return 'border-slate-300';
+  };
+
   if (isLoading || !receipt) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center">
@@ -251,15 +302,33 @@ export const ReceiptDetailsPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Low Confidence Review Warning */}
-          {receipt.ocrStatus === 'NEEDS_REVIEW' && (
-            <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl text-amber-900 text-xs flex items-start gap-3">
-              <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-              <div>
-                <h4 className="font-bold text-sm">Please review extracted details</h4>
-                <p className="mt-0.5 text-amber-800">
-                  Some extracted fields have lower confidence or missing values. Please verify the amount, date, and vendor details against the receipt preview before saving.
-                </p>
+          {/* Specific Financial / OCR Review Warning (shown ONLY when validation genuinely flags an issue!) */}
+          {(receipt.ocrStatus === 'NEEDS_REVIEW' || receipt.validationStatus === 'WARNING' || receipt.validationStatus === 'INVALID') && (
+            <div className={`p-4 border rounded-xl text-xs flex items-start gap-3 ${
+              receipt.validationStatus === 'INVALID'
+                ? 'bg-rose-50 border-rose-200 text-rose-900'
+                : 'bg-amber-50 border-amber-200 text-amber-900'
+            }`}>
+              <AlertCircle className={`w-5 h-5 shrink-0 mt-0.5 ${
+                receipt.validationStatus === 'INVALID' ? 'text-rose-600' : 'text-amber-600'
+              }`} />
+              <div className="space-y-1">
+                <h4 className="font-bold text-sm">
+                  {receipt.validationStatus === 'INVALID'
+                    ? 'Required receipt details need correction'
+                    : 'Please verify flagged details'}
+                </h4>
+                {receipt.validationIssues && receipt.validationIssues.length > 0 ? (
+                  <ul className="list-disc pl-4 space-y-0.5 text-xs">
+                    {receipt.validationIssues.map((issue, idx) => (
+                      <li key={idx}>{issue}</li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-0.5">
+                    Some extracted fields have lower confidence or missing values. Please verify the amount, date, and vendor details against the receipt preview before saving.
+                  </p>
+                )}
               </div>
             </div>
           )}
@@ -416,57 +485,71 @@ export const ReceiptDetailsPage: React.FC = () => {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                      Vendor Name *
-                    </label>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider">
+                        Vendor Name *
+                      </label>
+                      {renderFieldBadge('vendor', true)}
+                    </div>
                     <input
                       type="text"
                       required
                       value={vendorName}
                       onChange={(e) => setVendorName(e.target.value)}
-                      className="w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 font-semibold"
+                      className={`w-full px-3.5 py-2 bg-slate-50 border rounded-lg text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 font-semibold ${getFieldBorderClass('vendor', true)}`}
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                      Receipt Date *
-                    </label>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider">
+                        Receipt Date *
+                      </label>
+                      {renderFieldBadge('date', true)}
+                    </div>
                     <input
                       type="date"
                       required
                       value={receiptDate}
                       onChange={(e) => setReceiptDate(e.target.value)}
-                      className="w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 font-medium"
+                      className={`w-full px-3.5 py-2 bg-slate-50 border rounded-lg text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 font-medium ${getFieldBorderClass('date', true)}`}
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                      Total Amount (₹) *
-                    </label>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider">
+                        Total Amount ({currency}) *
+                      </label>
+                      {renderFieldBadge('total', true)}
+                    </div>
                     <input
                       type="number"
                       step="0.01"
+                      min="0.01"
                       required
                       value={totalAmount}
                       onChange={(e) => setTotalAmount(e.target.value === '' ? '' : parseFloat(e.target.value))}
-                      className="w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs font-bold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"
+                      className={`w-full px-3.5 py-2 bg-slate-50 border rounded-lg text-xs font-bold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 ${getFieldBorderClass('total', true)}`}
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                      Tax / GST Amount (₹)
-                    </label>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider">
+                        Tax / GST Amount ({currency})
+                      </label>
+                      {renderFieldBadge('tax', false)}
+                    </div>
                     <input
                       type="number"
                       step="0.01"
+                      min="0"
                       value={taxAmount}
                       onChange={(e) => setTaxAmount(e.target.value === '' ? '' : parseFloat(e.target.value))}
-                      className="w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs font-semibold focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"
+                      className={`w-full px-3.5 py-2 bg-slate-50 border rounded-lg text-xs font-semibold focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 ${getFieldBorderClass('tax', false)}`}
                     />
                   </div>
                 </div>
@@ -534,27 +617,35 @@ export const ReceiptDetailsPage: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                      Payment Mode
-                    </label>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider">
+                        Payment Mode
+                      </label>
+                      {renderFieldBadge('paymentMode', false)}
+                    </div>
                     <select
                       value={paymentMode}
                       onChange={(e) => setPaymentMode(e.target.value)}
                       className="w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 font-medium"
                     >
+                      <option value="">Not specified</option>
                       <option value="UPI">UPI (GPay / PhonePe / Paytm)</option>
                       <option value="CARD">Credit / Debit Card</option>
                       <option value="CASH">Cash</option>
                       <option value="NET_BANKING">Net Banking / NEFT</option>
+                      <option value="WALLET">Wallet</option>
                       <option value="OTHER">Other</option>
                     </select>
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                    Invoice / Receipt Number
-                  </label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider">
+                      Invoice / Receipt Number
+                    </label>
+                    {renderFieldBadge('invoiceNo', false)}
+                  </div>
                   <input
                     type="text"
                     value={receiptNumber}
@@ -591,7 +682,14 @@ export const ReceiptDetailsPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="pt-4 border-t border-slate-100 flex justify-end">
+                <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setShowAuditDetails((v) => !v)}
+                    className="text-[11px] font-semibold text-slate-500 hover:text-brand-600 transition-colors"
+                  >
+                    {showAuditDetails ? 'Hide Extraction & Audit Details' : 'View Extraction & Audit Details'}
+                  </button>
                   <button
                     type="submit"
                     disabled={isSaving}
@@ -601,6 +699,103 @@ export const ReceiptDetailsPage: React.FC = () => {
                     {isSaving ? 'Saving...' : 'Save Receipt Changes'}
                   </button>
                 </div>
+
+                {showAuditDetails && (
+                  <div className="mt-4 p-4 bg-slate-50 border border-slate-200 rounded-lg space-y-3 text-xs">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                      <div>
+                        <span className="text-[10px] text-slate-500 uppercase font-semibold block">OCR Engine</span>
+                        <span className="font-mono font-bold text-slate-800">{receipt.ocrEngine || 'N/A'}</span>
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-slate-500 uppercase font-semibold block">Engine Confidence</span>
+                        <span className="font-mono font-bold text-slate-800">
+                          {receipt.ocrEngineConfidence != null ? `${Number(receipt.ocrEngineConfidence).toFixed(1)}%` : 'N/A'}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-slate-500 uppercase font-semibold block">Validation</span>
+                        <span className={`font-bold ${
+                          receipt.validationStatus === 'VALID'
+                            ? 'text-emerald-700'
+                            : receipt.validationStatus === 'INVALID'
+                              ? 'text-rose-700'
+                              : 'text-amber-700'
+                        }`}>
+                          {receipt.validationStatus || 'VALID'}
+                        </span>
+                      </div>
+                      {receipt.subtotalAmount != null && (
+                        <div>
+                          <span className="text-[10px] text-slate-500 uppercase font-semibold block">Subtotal</span>
+                          <span className="font-mono text-slate-800">{receipt.subtotalAmount.toFixed(2)}</span>
+                        </div>
+                      )}
+                      {receipt.cgstAmount != null && (
+                        <div>
+                          <span className="text-[10px] text-slate-500 uppercase font-semibold block">CGST</span>
+                          <span className="font-mono text-slate-800">{receipt.cgstAmount.toFixed(2)}</span>
+                        </div>
+                      )}
+                      {receipt.sgstAmount != null && (
+                        <div>
+                          <span className="text-[10px] text-slate-500 uppercase font-semibold block">SGST</span>
+                          <span className="font-mono text-slate-800">{receipt.sgstAmount.toFixed(2)}</span>
+                        </div>
+                      )}
+                      {receipt.igstAmount != null && (
+                        <div>
+                          <span className="text-[10px] text-slate-500 uppercase font-semibold block">IGST</span>
+                          <span className="font-mono text-slate-800">{receipt.igstAmount.toFixed(2)}</span>
+                        </div>
+                      )}
+                      {receipt.discountAmount != null && (
+                        <div>
+                          <span className="text-[10px] text-slate-500 uppercase font-semibold block">Discount</span>
+                          <span className="font-mono text-slate-800">-{receipt.discountAmount.toFixed(2)}</span>
+                        </div>
+                      )}
+                      {receipt.additionalCharges != null && (
+                        <div>
+                          <span className="text-[10px] text-slate-500 uppercase font-semibold block">Charges</span>
+                          <span className="font-mono text-slate-800">{receipt.additionalCharges.toFixed(2)}</span>
+                        </div>
+                      )}
+                    </div>
+
+                    {receipt.fields && receipt.fields.some((f) => f.manuallyCorrected) && (
+                      <div className="pt-2 border-t border-slate-200">
+                        <span className="text-[10px] text-slate-500 uppercase font-semibold block mb-1">
+                          Manual Corrections (Original OCR Preserved)
+                        </span>
+                        <ul className="space-y-1 text-[11px] font-mono text-slate-700">
+                          {receipt.fields.filter((f) => f.manuallyCorrected).map((f) => (
+                            <li key={f.fieldName}>
+                              <strong>{f.fieldName}:</strong> {f.originalValue ?? '(empty)'} → {f.fieldValue ?? '(empty)'}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    {receipt.ocrRawText && (
+                      <div className="pt-2 border-t border-slate-200">
+                        <button
+                          type="button"
+                          onClick={() => setShowRawText((v) => !v)}
+                          className="text-[11px] font-semibold text-brand-600 hover:underline"
+                        >
+                          {showRawText ? 'Hide Raw OCR Text' : 'Show Raw OCR Text'}
+                        </button>
+                        {showRawText && (
+                          <pre className="mt-2 p-2.5 bg-slate-900 text-slate-100 rounded text-[10px] max-h-48 overflow-auto whitespace-pre-wrap">
+                            {receipt.ocrRawText}
+                          </pre>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
               </form>
             </div>
           </div>

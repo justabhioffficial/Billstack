@@ -136,9 +136,14 @@ public class ReceiptTextParser {
         OcrResultDto result = new OcrResultDto();
         result.setRawText(rawText);
         Map<String, BigDecimal> confidences = new HashMap<>();
+        Map<String, String> evidence = new HashMap<>();
+        Map<String, String> parsingStatus = new HashMap<>();
 
         if (rawText == null || rawText.trim().isEmpty()) {
             result.setOverallConfidence(BigDecimal.ZERO);
+            result.setFieldConfidences(confidences);
+            result.setFieldEvidence(evidence);
+            result.setFieldParsingStatus(parsingStatus);
             return result;
         }
 
@@ -176,21 +181,36 @@ public class ReceiptTextParser {
         result.setVendorName(vendor);
         boolean hasVendor = vendor != null && !"Unknown Vendor".equals(vendor);
         confidences.put("vendor", hasVendor ? new BigDecimal("95.00") : BigDecimal.ZERO);
+        parsingStatus.put("vendor", hasVendor ? "EXTRACTED" : "MISSING");
+        if (hasVendor) {
+            String ev = findEvidenceLine(lines, vendor);
+            if (ev != null) evidence.put("vendor", ev);
+        }
 
         // 2. Date (prefer Invoice Date / Bill Date over Order Date / Due Date)
         LocalDate date = extractDate(lines);
         result.setReceiptDate(date);
         confidences.put("date", date != null ? new BigDecimal("96.00") : BigDecimal.ZERO);
+        parsingStatus.put("date", date != null ? "EXTRACTED" : "MISSING");
+        if (date != null) {
+            String ev = findFirstMatchingLine(lines, "(?i)(invoice\\s*date|bill\\s*date|receipt\\s*date|order\\s*date|dated|date)");
+            if (ev != null) evidence.put("date", ev);
+        }
 
-        // 3. Extract tax & total — including Amazon/Flipkart combined "TOTAL: ₹6.81 ₹143.00" summary rows!
+        // 3. Extract structured tax breakdown, subtotal, discount, additional charges & tax-inclusive flag
         BigDecimal subtotal = extractSubtotal(lines);
+        BigDecimal discount = extractDiscount(lines);
+        BigDecimal additionalCharges = extractAdditionalCharges(lines);
+        Boolean taxInclusive = detectTaxInclusive(normalizedText);
+
+        TaxBreakdown taxBreakdown = extractTaxBreakdown(lines);
+        BigDecimal tax = taxBreakdown.totalTax();
+
         BigDecimal[] totalRowPair = extractTotalRowTaxAndTotal(lines);
-        BigDecimal tax = extractTax(lines);
         if (totalRowPair != null && totalRowPair[0] != null) {
             if (tax == null) {
                 tax = totalRowPair[0];
             } else if (totalRowPair[1] != null && tax.compareTo(totalRowPair[0]) != 0) {
-                // Summary TOTAL row is authoritative over line-item summation when subtotal/tax could double-count
                 BigDecimal taxDiff = tax.subtract(totalRowPair[0]).abs();
                 if (taxDiff.compareTo(new BigDecimal("0.05")) > 0) {
                     tax = totalRowPair[0];
@@ -202,7 +222,6 @@ public class ReceiptTextParser {
         if (total == null && totalRowPair != null && totalRowPair[1] != null) {
             total = totalRowPair[1];
         }
-        // If total row explicitly had (tax, total) where total matches math or is higher, prefer that exact pair
         if (totalRowPair != null && totalRowPair[0] != null && totalRowPair[1] != null) {
             if (total == null || total.compareTo(totalRowPair[1]) < 0) {
                 total = totalRowPair[1];
@@ -210,7 +229,7 @@ public class ReceiptTextParser {
             }
         }
 
-        // Cross-check with "Amount in Words" if present (also heals Tesseract ₹ -> '7'/'2' misreads like 75900.00 -> 5900.00!)
+        // Cross-check with "Amount in Words" if present (only fills missing total or heals unambiguous symbol prefix when words match!)
         BigDecimal wordsAmount = extractAmountFromWords(lines);
         if (wordsAmount != null && wordsAmount.compareTo(BigDecimal.ZERO) > 0) {
             if (total == null) {
@@ -221,74 +240,88 @@ public class ReceiptTextParser {
             } else if (wordsAmount.subtract(total).abs().compareTo(new BigDecimal("2.00")) > 0) {
                 String totalStr = total.stripTrailingZeros().toPlainString();
                 String wordsStr = wordsAmount.stripTrailingZeros().toPlainString();
-                if (totalStr.endsWith(wordsStr) || (subtotal != null && tax != null
-                        && subtotal.add(tax).subtract(wordsAmount).abs().compareTo(new BigDecimal("2.00")) <= 0)) {
+                if (totalStr.endsWith(wordsStr)) {
                     total = wordsAmount.setScale(2, RoundingMode.HALF_UP);
                 }
             }
         }
 
-        // Heal Tesseract ₹ -> leading digit misread on tax (e.g. CGST 7450.00 + SGST 7450.00 when total - subtotal = 900.00!)
-        if (subtotal != null && total != null && total.compareTo(subtotal) > 0) {
-            BigDecimal expectedTax = total.subtract(subtotal);
-            if (tax == null || (tax.subtract(expectedTax).abs().compareTo(new BigDecimal("2.00")) > 0
-                    && tax.compareTo(subtotal) > 0)) {
-                // Only auto-heal when expectedTax is a realistic tax rate (0.5% - 35% of subtotal)
-                BigDecimal ratio = expectedTax.divide(subtotal, 4, RoundingMode.HALF_UP);
-                if (ratio.compareTo(new BigDecimal("0.005")) >= 0 && ratio.compareTo(new BigDecimal("0.35")) <= 0) {
-                    tax = expectedTax.setScale(2, RoundingMode.HALF_UP);
-                }
-            }
-        }
-
-        // Sanity check: tax cannot exceed or equal total
-        if (tax != null && total != null && tax.compareTo(total) >= 0) {
-            tax = null;
-        }
-
+        // NEVER silently fabricate tax = total - subtotal or drop suspicious tax!
+        // Preserve extracted tax values as-is so FinancialValidationService catches real errors.
+        result.setSubtotalAmount(subtotal);
+        result.setTaxableAmount(subtotal);
+        result.setCgstAmount(taxBreakdown.cgst());
+        result.setSgstAmount(taxBreakdown.sgst());
+        result.setIgstAmount(taxBreakdown.igst());
+        result.setDiscountAmount(discount);
+        result.setAdditionalCharges(additionalCharges);
+        result.setTaxInclusive(taxInclusive);
         result.setTotalAmount(total);
         result.setTaxAmount(tax);
 
         boolean mathMatches = false;
         if (subtotal != null && tax != null && total != null) {
-            BigDecimal diff = subtotal.add(tax).subtract(total).abs();
-            mathMatches = diff.compareTo(new BigDecimal("2.00")) <= 0;
+            BigDecimal disc = discount != null ? discount : BigDecimal.ZERO;
+            BigDecimal chg = additionalCharges != null ? additionalCharges : BigDecimal.ZERO;
+            BigDecimal exclDiff = subtotal.add(tax).subtract(disc).add(chg).subtract(total).abs();
+            BigDecimal inclDiff = subtotal.subtract(disc).add(chg).subtract(total).abs();
+            mathMatches = exclDiff.compareTo(new BigDecimal("1.00")) <= 0
+                    || inclDiff.compareTo(new BigDecimal("1.00")) <= 0;
         }
         boolean wordsMatches = wordsAmount != null && total != null
                 && wordsAmount.subtract(total).abs().compareTo(new BigDecimal("1.00")) <= 0;
 
         if (total != null) {
             confidences.put("total", (mathMatches || wordsMatches) ? new BigDecimal("99.50") : new BigDecimal("94.00"));
+            parsingStatus.put("total", (mathMatches || wordsMatches) ? "VERIFIED_BY_MATH" : "EXTRACTED");
+            String ev = findFirstMatchingLine(lines, "(?i)(grand\\s*total|net\\s*payable|total\\s*payable|amount\\s*payable|total\\s*amount|\\btotal\\b)");
+            if (ev != null) evidence.put("total", ev);
         } else {
             confidences.put("total", BigDecimal.ZERO);
+            parsingStatus.put("total", "MISSING");
         }
         confidences.put("tax", tax != null ? (mathMatches ? new BigDecimal("99.00") : new BigDecimal("90.00")) : BigDecimal.ZERO);
+        parsingStatus.put("tax", tax != null ? "EXTRACTED" : "NOT_PRESENT");
+        if (tax != null) {
+            String ev = findFirstMatchingLine(lines, "(?i)(cgst|sgst|igst|total\\s*gst|total\\s*tax|tax\\s*amount|\\bgst\\b)");
+            if (ev != null) evidence.put("tax", ev);
+        }
 
         // 5. Invoice Number (Invoice No strictly beats Order ID!)
         String invNo = extractInvoiceNo(lines);
         result.setReceiptNumber(invNo);
         confidences.put("invoiceNo", invNo != null ? new BigDecimal("95.00") : BigDecimal.ZERO);
+        parsingStatus.put("invoiceNo", invNo != null ? "EXTRACTED" : "NOT_PRESENT");
+        if (invNo != null) {
+            String ev = findEvidenceLine(lines, invNo);
+            if (ev != null) evidence.put("invoiceNo", ev);
+        }
 
         // 6. Payment Mode (never fabricate CASH when absent)
         String payMode = extractPaymentMode(normalizedText, lines);
         result.setPaymentMode(payMode);
         confidences.put("paymentMode", payMode != null ? new BigDecimal("92.00") : BigDecimal.ZERO);
-
-        result.setFieldConfidences(confidences);
-
-        double weighted =
-                (confidences.get("vendor").doubleValue() * 0.22) +
-                (confidences.get("total").doubleValue() * 0.35) +
-                (confidences.get("date").doubleValue() * 0.18) +
-                (confidences.get("tax").doubleValue() * 0.10) +
-                (confidences.get("invoiceNo").doubleValue() * 0.10) +
-                (confidences.get("paymentMode").doubleValue() * 0.05);
-
-        if (mathMatches || wordsMatches) {
-            weighted = Math.min(99.5, weighted + 3.0);
+        parsingStatus.put("paymentMode", payMode != null ? "EXTRACTED" : "NOT_PRESENT");
+        if (payMode != null) {
+            String ev = findFirstMatchingLine(lines, "(?i)(mode\\s*of\\s*payment|payment\\s*mode|^mode\\s*:|upi|gpay|phonepe|paytm|card|neft|rtgs|imps|cash\\s*paid|paid\\s*by\\s*cash)");
+            if (ev != null) evidence.put("paymentMode", ev);
         }
 
-        result.setOverallConfidence(BigDecimal.valueOf(weighted).setScale(2, RoundingMode.HALF_UP));
+        result.setFieldConfidences(confidences);
+        result.setFieldEvidence(evidence);
+        result.setFieldParsingStatus(parsingStatus);
+
+        // Compute required-field score WITHOUT penalizing legitimately absent optional fields (non-GST, no invoice #)!
+        double requiredScore =
+                (confidences.get("vendor").doubleValue() * 0.30) +
+                (confidences.get("total").doubleValue() * 0.45) +
+                (confidences.get("date").doubleValue() * 0.25);
+
+        if (mathMatches || wordsMatches) {
+            requiredScore = Math.min(99.5, requiredScore + 2.5);
+        }
+
+        result.setOverallConfidence(BigDecimal.valueOf(requiredScore).setScale(2, RoundingMode.HALF_UP));
         return result;
     }
 
@@ -543,7 +576,71 @@ public class ReceiptTextParser {
         return null;
     }
 
-    private BigDecimal extractTax(String[] lines) {
+    private record TaxBreakdown(BigDecimal cgst, BigDecimal sgst, BigDecimal igst, BigDecimal totalTax) {}
+
+    private BigDecimal extractDiscount(String[] lines) {
+        for (String line : lines) {
+            String low = line.toLowerCase();
+            if (low.matches(".*\\b(total\\s*discount|discount|promo\\s*code|coupon\\s*discount|less\\s*:?\\s*discount)\\b.*")) {
+                BigDecimal val = extractLastAmountFromLine(line, true);
+                if (isReasonableAmount(val)) {
+                    return val.setScale(2, RoundingMode.HALF_UP);
+                }
+            }
+        }
+        return null;
+    }
+
+    private BigDecimal extractAdditionalCharges(String[] lines) {
+        BigDecimal totalCharges = null;
+        for (String line : lines) {
+            String low = line.toLowerCase();
+            if (low.matches(".*\\b(delivery\\s*fee|delivery\\s*charge|shipping\\s*charge|shipping\\s*fee|packaging\\s*charge|handling\\s*charge|service\\s*charge|platform\\s*fee|convenience\\s*fee)\\b.*")) {
+                BigDecimal val = extractLastAmountFromLine(line, true);
+                if (isReasonableAmount(val)) {
+                    totalCharges = totalCharges == null ? val : totalCharges.add(val);
+                }
+            }
+        }
+        return totalCharges != null ? totalCharges.setScale(2, RoundingMode.HALF_UP) : null;
+    }
+
+    private Boolean detectTaxInclusive(String text) {
+        String low = text.toLowerCase();
+        if (low.contains("inclusive of all taxes") || low.contains("incl. of all taxes")
+                || low.contains("gst included") || low.contains("tax included")
+                || low.contains("incl. gst") || low.contains("inclusive of gst")) {
+            return Boolean.TRUE;
+        }
+        if (low.contains("exclusive of gst") || low.contains("excl. gst")
+                || low.contains("plus gst") || low.contains("+ gst")) {
+            return Boolean.FALSE;
+        }
+        return null;
+    }
+
+    private String findEvidenceLine(String[] lines, String needle) {
+        if (needle == null || needle.isBlank()) return null;
+        String lowNeedle = needle.toLowerCase();
+        for (String l : lines) {
+            if (l.toLowerCase().contains(lowNeedle)) {
+                return l.length() > 500 ? l.substring(0, 500) : l;
+            }
+        }
+        return null;
+    }
+
+    private String findFirstMatchingLine(String[] lines, String regex) {
+        Pattern p = Pattern.compile(regex);
+        for (String l : lines) {
+            if (p.matcher(l).find()) {
+                return l.length() > 500 ? l.substring(0, 500) : l;
+            }
+        }
+        return null;
+    }
+
+    private TaxBreakdown extractTaxBreakdown(String[] lines) {
         BigDecimal cgst = null;
         BigDecimal sgst = null;
         BigDecimal utgst = null;
@@ -584,7 +681,7 @@ public class ReceiptTextParser {
             }
 
             if (!matchedGstKeyword && low.matches(".*\\b(total\\s*gst|total\\s*tax|tax\\s*amount|gst\\s*amount|sales\\s*tax|vat|service\\s*tax|gst|tax)\\b.*")) {
-                if (low.contains("taxable") || low.contains("inclusive") || low.contains("payable under")) {
+                if (low.contains("taxable") || low.contains("inclusive") || low.contains("payable under") || low.contains("included")) {
                     continue;
                 }
                 BigDecimal val = extractLastAmountFromLine(stripped, false);
@@ -601,10 +698,18 @@ public class ReceiptTextParser {
         if (utgst != null) { summedGst = summedGst.add(utgst); hasComponent = true; }
         if (igst != null) { summedGst = summedGst.add(igst); hasComponent = true; }
 
-        if (hasComponent && summedGst.compareTo(BigDecimal.ZERO) > 0) {
-            return summedGst.setScale(2, RoundingMode.HALF_UP);
-        }
-        return genericTax != null ? genericTax.setScale(2, RoundingMode.HALF_UP) : null;
+        BigDecimal totalTax = (hasComponent && summedGst.compareTo(BigDecimal.ZERO) > 0)
+                ? summedGst.setScale(2, RoundingMode.HALF_UP)
+                : (genericTax != null ? genericTax.setScale(2, RoundingMode.HALF_UP) : null);
+
+        return new TaxBreakdown(
+                cgst != null ? cgst.setScale(2, RoundingMode.HALF_UP) : null,
+                (sgst != null || utgst != null)
+                        ? (sgst != null ? sgst : BigDecimal.ZERO).add(utgst != null ? utgst : BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP)
+                        : null,
+                igst != null ? igst.setScale(2, RoundingMode.HALF_UP) : null,
+                totalTax
+        );
     }
 
     /**
