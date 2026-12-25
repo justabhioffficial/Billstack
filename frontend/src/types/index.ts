@@ -299,9 +299,9 @@ export interface AskQueryResponse {
 
 export interface Streak {
   currentWeekStreak: number;
-  activeMonthsCount: number;
-  totalOrganizedReceipts: number;
-  streakLabel: string;
+  currentMonthStreak: number;
+  totalReceiptsOrganized: number;
+  label: string;
 }
 
 export interface UserMilestone {

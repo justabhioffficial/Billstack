@@ -413,7 +413,7 @@ public class ReceiptTextParser {
         }
 
         if (bestLine != null) {
-            return bestLine.replaceAll("\\s+", " ").trim();
+            return bestLine.replaceAll("^[^A-Za-z0-9]+", "").replaceAll("\\s+", " ").trim();
         }
 
         // Fallback: known brand anywhere in document

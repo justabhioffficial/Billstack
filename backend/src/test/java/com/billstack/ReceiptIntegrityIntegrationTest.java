@@ -206,4 +206,38 @@ class ReceiptIntegrityIntegrationTest {
         MockMultipartFile dupFile = new MockMultipartFile("file", "sec_dup.pdf", "application/pdf", pdf);
         assertThrows(BadRequestException.class, () -> receiptService.uploadAndProcessReceipt(dupFile, owner.getId(), "WEB"));
     }
+
+    @Test
+    @DisplayName("isBusiness serializes explicitly as 'isBusiness' in JSON and toggles cleanly between Business and Personal")
+    void testIsBusinessSerializationAndToggle() throws Exception {
+        User owner = createUser("biztoggle");
+        byte[] pdf = createPdf(
+                "FreshMart Retail Pvt. Ltd.",
+                "Invoice No: FM-2026-0789",
+                "Invoice Date: 24-12-2026",
+                "Subtotal: Rs. 310.00",
+                "CGST (2.5%): Rs. 7.75",
+                "SGST (2.5%): Rs. 7.75",
+                "Total: Rs. 325.50"
+        );
+        MockMultipartFile file = new MockMultipartFile("file", "freshmart.pdf", "application/pdf", pdf);
+        ReceiptDto saved = receiptService.uploadAndProcessReceipt(file, owner.getId(), "WEB");
+        assertTrue(saved.isBusiness());
+
+        com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+        String jsonTrue = mapper.writeValueAsString(saved);
+        assertTrue(jsonTrue.contains("\"isBusiness\":true"), "JSON must emit explicit 'isBusiness' key");
+
+        UpdateReceiptRequest toPersonal = mapper.readValue("{\"isBusiness\":false}", UpdateReceiptRequest.class);
+        assertEquals(Boolean.FALSE, toPersonal.getIsBusiness());
+        ReceiptDto personal = receiptService.updateReceipt(saved.getId(), owner.getId(), toPersonal);
+        assertFalse(personal.isBusiness());
+
+        String jsonFalse = mapper.writeValueAsString(personal);
+        assertTrue(jsonFalse.contains("\"isBusiness\":false"), "JSON must emit '\"isBusiness\":false'");
+
+        UpdateReceiptRequest backToBusiness = mapper.readValue("{\"isBusiness\":true}", UpdateReceiptRequest.class);
+        ReceiptDto business = receiptService.updateReceipt(saved.getId(), owner.getId(), backToBusiness);
+        assertTrue(business.isBusiness());
+    }
 }

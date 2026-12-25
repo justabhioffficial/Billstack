@@ -1,5 +1,7 @@
 package com.billstack.dto;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
@@ -20,6 +22,8 @@ public class UpdateReceiptRequest {
     private String receiptNumber;
     private String paymentMode;
     private String categoryId;
+    @JsonProperty("isBusiness")
+    @JsonAlias("business")
     private Boolean isBusiness;
     private String ocrStatus;
 
@@ -70,7 +74,10 @@ public class UpdateReceiptRequest {
     public String getCategoryId() { return categoryId; }
     public void setCategoryId(String categoryId) { this.categoryId = categoryId; }
 
+    @JsonProperty("isBusiness")
     public Boolean getIsBusiness() { return isBusiness; }
+    @JsonProperty("isBusiness")
+    @JsonAlias("business")
     public void setIsBusiness(Boolean isBusiness) { this.isBusiness = isBusiness; }
 
     public String getOcrStatus() { return ocrStatus; }

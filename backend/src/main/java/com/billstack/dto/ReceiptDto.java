@@ -1,6 +1,8 @@
 package com.billstack.dto;
 
 import com.billstack.entity.Receipt;
+import com.fasterxml.jackson.annotation.JsonAlias;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import java.math.BigDecimal;
 import java.util.List;
 
@@ -25,6 +27,8 @@ public class ReceiptDto {
     private String categoryId;
     private String categoryName;
     private String categoryColor;
+    @JsonProperty("isBusiness")
+    @JsonAlias("business")
     private boolean isBusiness;
     private String fileKey;
     private String originalFilename;
@@ -154,7 +158,10 @@ public class ReceiptDto {
     public String getCategoryColor() { return categoryColor; }
     public void setCategoryColor(String categoryColor) { this.categoryColor = categoryColor; }
 
+    @JsonProperty("isBusiness")
     public boolean isBusiness() { return isBusiness; }
+    @JsonProperty("isBusiness")
+    @JsonAlias("business")
     public void setBusiness(boolean isBusiness) { this.isBusiness = isBusiness; }
 
     public String getFileKey() { return fileKey; }

@@ -77,7 +77,7 @@ export const ReceiptDetailsPage: React.FC = () => {
           // NEVER silently fabricate 'UPI' when OCR did not find a payment mode!
           setPaymentMode(r.paymentMode || '');
           setCategoryId(r.categoryId || '');
-          setIsBusiness(r.isBusiness);
+          setIsBusiness(typeof r.isBusiness === 'boolean' ? r.isBusiness : Boolean((r as any).business ?? true));
         }
 
         if (catRes.data.success) {
@@ -195,7 +195,9 @@ export const ReceiptDetailsPage: React.FC = () => {
       });
 
       if (res.data.success) {
-        setReceipt(res.data.data);
+        const updated = res.data.data;
+        setReceipt(updated);
+        setIsBusiness(typeof updated.isBusiness === 'boolean' ? updated.isBusiness : Boolean((updated as any).business ?? isBusiness));
         setSaveSuccess(true);
         setTimeout(() => setSaveSuccess(false), 3000);
       }

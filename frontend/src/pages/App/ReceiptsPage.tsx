@@ -215,9 +215,9 @@ export const ReceiptsPage: React.FC = () => {
                         </td>
                         <td className="py-3.5 px-4">
                           <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
-                            r.isBusiness ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'
+                            (typeof r.isBusiness === 'boolean' ? r.isBusiness : Boolean((r as any).business ?? true)) ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'
                           }`}>
-                            {r.isBusiness ? 'Business' : 'Personal'}
+                            {(typeof r.isBusiness === 'boolean' ? r.isBusiness : Boolean((r as any).business ?? true)) ? 'Business' : 'Personal'}
                           </span>
                         </td>
                         <td className="py-3.5 px-4">
