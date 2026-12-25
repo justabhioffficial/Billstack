@@ -1,6 +1,6 @@
 // Dhanvarya PWA Service Worker — Safe static caching + offline navigation fallback
 // NEVER caches private financial API responses or auth tokens.
-const CACHE_NAME = 'dhanvarya-v5.1.0';
+const CACHE_NAME = 'dhanvarya-v5.2.0';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -13,7 +13,13 @@ const STATIC_ASSETS = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS))
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.allSettled(
+        STATIC_ASSETS.map((url) =>
+          cache.add(new Request(url, { cache: 'reload' }))
+        )
+      )
+    )
   );
   self.skipWaiting();
 });
@@ -22,9 +28,8 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
       Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)))
-    )
+    ).then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
 self.addEventListener('message', (event) => {
@@ -43,12 +48,13 @@ self.addEventListener('fetch', (event) => {
     req.url.includes('workers.dev') ||
     req.url.includes('onrender.com') ||
     req.url.includes('firebase') ||
+    req.url.includes('googleapis.com') ||
     req.url.includes('razorpay')
   ) {
     return;
   }
 
-  // Navigation requests: network-first, offline fallback page
+  // Navigation requests: network-first with cached shell / offline fallback page
   if (req.mode === 'navigate') {
     event.respondWith(
       fetch(req)
@@ -59,21 +65,28 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         })
-        .catch(() => caches.match(req).then((cached) => cached || caches.match('/offline.html')))
+        .catch(() =>
+          caches.match(req).then((cached) => cached || caches.match('/offline.html'))
+        )
     );
     return;
   }
 
-  // Static same-origin assets: network-first with cache fallback
-  event.respondWith(
-    fetch(req)
-      .then((res) => {
-        if (res && res.status === 200 && res.type === 'basic') {
-          const clone = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
-        }
-        return res;
+  // Static same-origin assets: stale-while-revalidate for fast repeat loads
+  if (new URL(req.url).origin === self.location.origin) {
+    event.respondWith(
+      caches.match(req).then((cached) => {
+        const networkFetch = fetch(req)
+          .then((res) => {
+            if (res && res.status === 200 && res.type === 'basic') {
+              const clone = res.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
+            }
+            return res;
+          })
+          .catch(() => cached);
+        return cached || networkFetch;
       })
-      .catch(() => caches.match(req))
-  );
+    );
+  }
 });

@@ -16,24 +16,22 @@ const warmBackend = () => {
 warmBackend();
 setInterval(warmBackend, 3 * 60 * 1000);
 
-// Register PWA Service Worker with clean update activation
+// Register PWA Service Worker immediately in production for reliable installability & offline support
 if ('serviceWorker' in navigator && (import.meta as any).env?.PROD) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker
-      .register('/sw.js')
-      .then((reg) => {
-        reg.addEventListener('updatefound', () => {
-          const newWorker = reg.installing;
-          if (!newWorker) return;
-          newWorker.addEventListener('statechange', () => {
-            if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-              newWorker.postMessage({ type: 'SKIP_WAITING' });
-            }
-          });
+  navigator.serviceWorker
+    .register('/sw.js', { scope: '/' })
+    .then((reg) => {
+      reg.addEventListener('updatefound', () => {
+        const newWorker = reg.installing;
+        if (!newWorker) return;
+        newWorker.addEventListener('statechange', () => {
+          if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+            newWorker.postMessage({ type: 'SKIP_WAITING' });
+          }
         });
-      })
-      .catch(() => {});
-  });
+      });
+    })
+    .catch(() => {});
 }
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
