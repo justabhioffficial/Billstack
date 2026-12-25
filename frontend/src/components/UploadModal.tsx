@@ -286,10 +286,10 @@ export const UploadModal: React.FC<UploadModalProps> = ({ isOpen, onClose, onSuc
                   <p className="text-[14px] font-medium text-[#172B4D]">Capture or choose a receipt</p>
                   <p className="text-[12px] text-[#64748B] mt-0.5">Clear photos improve tax and total extraction</p>
                 </div>
-                <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto pt-1">
-                  <label className="cursor-pointer min-h-[44px] px-4 bg-[#087F5B] hover:bg-[#066649] text-white text-[13px] font-medium rounded-[6px] inline-flex items-center justify-center gap-2 transition-colors">
-                    <Camera className="w-4 h-4" strokeWidth={1.7} />
-                    Take photo
+                <div className="grid grid-cols-2 gap-2.5 w-full pt-1">
+                  <label className="cursor-pointer min-h-[46px] px-3 bg-[#087F5B] hover:bg-[#066649] text-white text-[13px] font-medium rounded-[6px] inline-flex items-center justify-center gap-2 transition-colors">
+                    <Camera className="w-4 h-4 shrink-0" strokeWidth={1.8} />
+                    <span>Scan</span>
                     <input
                       type="file"
                       accept="image/*"
@@ -298,9 +298,9 @@ export const UploadModal: React.FC<UploadModalProps> = ({ isOpen, onClose, onSuc
                       className="hidden"
                     />
                   </label>
-                  <label className="cursor-pointer min-h-[44px] px-4 bg-white border border-[#DDE3EA] hover:border-[#14283F] text-[#172B4D] text-[13px] font-medium rounded-[6px] inline-flex items-center justify-center gap-2 transition-colors">
-                    <Upload className="w-4 h-4" strokeWidth={1.7} />
-                    Browse file / PDF
+                  <label className="cursor-pointer min-h-[46px] px-3 bg-white border border-[#087F5B] hover:bg-[#EEF7F4] text-[#087F5B] text-[13px] font-medium rounded-[6px] inline-flex items-center justify-center gap-2 transition-colors">
+                    <Upload className="w-4 h-4 shrink-0" strokeWidth={1.8} />
+                    <span>Gallery / PDF</span>
                     <input
                       type="file"
                       accept="image/jpeg,image/png,image/jpg,application/pdf"

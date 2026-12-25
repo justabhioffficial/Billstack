@@ -48,6 +48,7 @@ export const DashboardPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [isUploadOpen, setIsUploadOpen] = useState(false);
+  const [mobileTxView, setMobileTxView] = useState<'date' | 'category'>('date');
 
   const currentYearMonth = getCurrentYearMonth();
   const monthsList = useMemo(() => getRecentMonths(12), []);
@@ -146,9 +147,103 @@ export const DashboardPage: React.FC = () => {
       <div className="flex-1 flex flex-col min-w-0">
         <Navbar />
 
-        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 space-y-6 pb-20 md:pb-10 max-w-[1360px] w-full">
-          {/* Section A: Page Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5 sm:space-y-6 pb-28 md:pb-10 max-w-[1360px] w-full">
+          {/* MOBILE-FIRST APP OVERVIEW (matches native phone app samples, zero desktop squeezing!) */}
+          <div className="md:hidden space-y-4">
+            {/* Compact Month Row */}
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <div className="text-[12px] text-[#64748B]">Accounting period</div>
+                <div className="text-[15px] font-semibold text-[#172B4D] truncate">{formatMonthLabel(selectedMonth)}</div>
+              </div>
+              <div className="flex items-center gap-1.5 bg-white h-10 px-3 rounded-[6px] border border-[#DDE3EA] shrink-0">
+                <Calendar className="w-4 h-4 text-[#64748B]" strokeWidth={1.6} />
+                <select
+                  aria-label="Select month"
+                  value={monthsList.some((m) => m.value === selectedMonth) ? selectedMonth : ''}
+                  onChange={(e) => { if (e.target.value) setSelectedMonth(e.target.value); }}
+                  className="bg-transparent text-[13px] font-medium text-[#172B4D] focus:outline-none"
+                >
+                  {!monthsList.some((m) => m.value === selectedMonth) && (
+                    <option value="">{formatMonthLabel(selectedMonth)}</option>
+                  )}
+                  {monthsList.map((m) => (
+                    <option key={m.value} value={m.value}>{m.label}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {/* Hero Mobile Financial Summary Card (Midnight Navy — inspired by samples 1 & 3) */}
+            <div className="bg-[#14283F] rounded-[8px] p-5 text-white space-y-4 border border-[#0D1D2F]">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <div className="text-[12px] text-slate-300 font-medium">Total expenses</div>
+                  <div className="mt-1 text-[30px] leading-tight font-semibold tracking-[-0.02em] tabular-nums">
+                    {formatINR(totalExpenses)}
+                  </div>
+                </div>
+                {momDelta && (
+                  <span
+                    className={`px-2 py-1 rounded text-[11px] font-medium tabular-nums shrink-0 ${
+                      momDelta.pct > 0 ? 'bg-rose-500/20 text-rose-200' : 'bg-emerald-500/20 text-emerald-200'
+                    }`}
+                  >
+                    {momDelta.pct > 0 ? '+' : ''}{momDelta.pct.toFixed(1)}%
+                  </span>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 pt-3 border-t border-white/10">
+                <div className="bg-[#1C3552] rounded-[6px] p-3">
+                  <div className="text-[11px] text-slate-300">Business</div>
+                  <div className="text-[16px] font-semibold text-white tabular-nums mt-0.5">
+                    {formatINR(businessExpenses)}
+                  </div>
+                  <div className="text-[10px] text-slate-400 tabular-nums mt-0.5">{businessShare}% of spend</div>
+                </div>
+                <div className="bg-[#1C3552] rounded-[6px] p-3">
+                  <div className="text-[11px] text-slate-300">Personal</div>
+                  <div className="text-[16px] font-semibold text-white tabular-nums mt-0.5">
+                    {formatINR(personalExpenses)}
+                  </div>
+                  <div className="text-[10px] text-slate-400 tabular-nums mt-0.5">{personalShare}% of spend</div>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between text-[12px] pt-1 text-slate-300">
+                <span>Largest category</span>
+                <span className="font-medium text-white truncate max-w-[60%]">
+                  {largestCategory ? `${largestCategory.categoryName} (${largestCategory.percentage}%)` : 'None'}
+                </span>
+              </div>
+            </div>
+
+            {/* Segmented Toggle: By Date / By Category (inspired by sample 3!) */}
+            <div className="grid grid-cols-2 p-1 bg-[#E8EDF2] rounded-[6px] text-[13px] font-medium">
+              <button
+                type="button"
+                onClick={() => setMobileTxView('date')}
+                className={`min-h-[38px] rounded-[5px] transition-colors ${
+                  mobileTxView === 'date' ? 'bg-[#14283F] text-white' : 'text-[#64748B]'
+                }`}
+              >
+                By date
+              </button>
+              <button
+                type="button"
+                onClick={() => setMobileTxView('category')}
+                className={`min-h-[38px] rounded-[5px] transition-colors ${
+                  mobileTxView === 'category' ? 'bg-[#14283F] text-white' : 'text-[#64748B]'
+                }`}
+              >
+                By category
+              </button>
+            </div>
+          </div>
+
+          {/* Section A: Desktop Page Header (hidden on smartphone) */}
+          <div className="hidden md:flex flex-row items-center justify-between gap-4">
             <div className="flex items-baseline gap-3 flex-wrap">
               <h1 className="text-[26px] leading-tight font-semibold text-[#172B4D] tracking-[-0.015em]">
                 Expense overview
@@ -246,8 +341,8 @@ export const DashboardPage: React.FC = () => {
             </div>
           )}
 
-          {/* Section B: Unified Financial Summary Strip */}
-          <section aria-label="Financial summary" className="bg-white border border-[#DDE3EA] rounded-[6px]">
+          {/* Section B: Desktop Unified Financial Summary Strip */}
+          <section aria-label="Financial summary" className="hidden md:block bg-white border border-[#DDE3EA] rounded-[6px]">
             {isLoading && !report ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 lg:divide-x divide-[#E8EDF2]">
                 {[0, 1, 2, 3].map((i) => (
@@ -473,7 +568,7 @@ export const DashboardPage: React.FC = () => {
           </div>
 
           {/* Section E: Recent Transactions */}
-          <section className="bg-white border border-[#DDE3EA] rounded-[6px] overflow-hidden">
+          <section className={`bg-white border border-[#DDE3EA] rounded-[6px] overflow-hidden ${mobileTxView === 'category' ? 'hidden md:block' : ''}`}>
             <div className="px-5 py-4 border-b border-[#E8EDF2] flex items-center justify-between gap-2">
               <h2 className="text-[15px] font-semibold text-[#172B4D]">Recent transactions</h2>
               <Link

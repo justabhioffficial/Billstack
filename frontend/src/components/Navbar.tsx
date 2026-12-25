@@ -79,16 +79,20 @@ export const Navbar: React.FC = () => {
                 </Link>
               </div>
             ) : (
-              <div className="flex items-center gap-3 min-w-0">
+              <div className="flex items-center gap-2 min-w-0">
                 <button
                   type="button"
                   onClick={() => window.dispatchEvent(new CustomEvent('toggle-mobile-sidebar'))}
-                  className="p-1.5 rounded-[6px] text-[#64748B] hover:text-[#172B4D] hover:bg-[#F5F7FA] transition-colors md:hidden"
-                  aria-label="Open navigation"
+                  className="w-10 h-10 -ml-1.5 flex items-center justify-center rounded-[6px] text-[#172B4D] hover:bg-[#F5F7FA] transition-colors md:hidden shrink-0"
+                  aria-label="Open menu"
                 >
-                  <Menu className="w-5 h-5" strokeWidth={1.6} />
+                  <Menu className="w-5 h-5" strokeWidth={1.75} />
                 </button>
-                <nav aria-label="Breadcrumb" className="hidden sm:flex items-center gap-1.5 text-[13px] min-w-0">
+                <div className="flex md:hidden items-center gap-2 min-w-0">
+                  <img src="/logo.png" alt="Dhanvarya" className="h-7 w-auto object-contain shrink-0" />
+                  <span className="text-[14px] font-semibold text-[#172B4D] truncate">{breadcrumb.label}</span>
+                </div>
+                <nav aria-label="Breadcrumb" className="hidden md:flex items-center gap-1.5 text-[13px] min-w-0">
                   <span className="text-[#8492A6]">{breadcrumb.section}</span>
                   <span className="text-[#CBD5E1]">/</span>
                   <span className="font-medium text-[#172B4D] truncate">{breadcrumb.label}</span>

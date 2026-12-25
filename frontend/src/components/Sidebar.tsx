@@ -3,7 +3,7 @@ import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard, Receipt, BarChart3, Tags, CreditCard, Settings,
   ShieldAlert, Plus, TrendingUp, Store, FileCheck, Calculator,
-  MessageSquare, Gift, X, PanelLeftClose, PanelLeftOpen, LucideIcon
+  MessageSquare, Gift, X, PanelLeftClose, PanelLeftOpen, LogOut, LucideIcon
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -18,7 +18,7 @@ interface NavItem {
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({ onOpenUpload }) => {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState<boolean>(() => {
     try {
@@ -27,6 +27,21 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenUpload }) => {
       return false;
     }
   });
+
+  // Close mobile drawer on Escape key and lock background scrolling while open
+  useEffect(() => {
+    if (!isMobileOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsMobileOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isMobileOpen]);
 
   useEffect(() => {
     const handleToggle = () => {
@@ -257,6 +272,27 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenUpload }) => {
                   {adminItems.length > 0 && renderSection('Administration', adminItems, false, () => setIsMobileOpen(false))}
                 </nav>
               </div>
+            </div>
+
+            {/* Account Info & Logout inside Mobile Drawer */}
+            <div className="p-3 border-t border-[#1E3654] space-y-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
+              {user && (
+                <div className="px-3 py-2 rounded-[6px] bg-[#19304B] border border-[#244164]">
+                  <div className="text-[13px] font-medium text-white truncate">{user.name}</div>
+                  <div className="text-[11px] text-slate-300 truncate">{user.email}</div>
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setIsMobileOpen(false);
+                  logout();
+                }}
+                className="w-full min-h-[42px] px-3 rounded-[6px] text-[13px] font-medium text-rose-200 hover:bg-[#1C3552] hover:text-white flex items-center gap-2.5 transition-colors"
+              >
+                <LogOut className="w-4 h-4" strokeWidth={1.6} />
+                Sign out
+              </button>
             </div>
           </div>
         </div>
