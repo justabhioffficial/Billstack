@@ -121,14 +121,14 @@ public class ReceiptTextParser {
     private static final Pattern DATE_ANY_YMD = Pattern.compile("\\b(\\d{4})[-/.](\\d{1,2})[-/.](\\d{1,2})\\b");
 
     // Invoice-specific patterns (strictly prioritized over Order ID / Ref No!)
-    // Longest alternatives ("number" before "num" before "no") so "Invoice Number" matches properly!
+    // Longest alternatives ("number" before "num" before "no") + allows "No. : INV-2026-0491"
     private static final Pattern PRIMARY_INVOICE_NO = Pattern.compile(
-            "(?:tax\\s*invoice\\s*(?:number\\b|num\\b|no\\b|#)|invoice\\s*(?:number\\b|num\\b|no\\b|#)|bill\\s*(?:number\\b|num\\b|no\\b|#)|receipt\\s*(?:number\\b|num\\b|no\\b|#)|inv\\s*(?:number\\b|num\\b|no\\b|#))\\s*[:=.#-]{0,2}\\s*([A-Za-z0-9][A-Za-z0-9/_-]{1,40})",
+            "(?:tax\\s*invoice\\s*(?:number\\b|num\\b|no\\b|#)|invoice\\s*(?:number\\b|num\\b|no\\b|#)|bill\\s*(?:number\\b|num\\b|no\\b|#)|receipt\\s*(?:number\\b|num\\b|no\\b|#)|inv\\s*(?:number\\b|num\\b|no\\b|#))(?:\\s*[:=.#-]){0,3}\\s*([A-Za-z0-9][A-Za-z0-9/_-]{1,40})",
             Pattern.CASE_INSENSITIVE
     );
 
     private static final Pattern SECONDARY_ORDER_NO = Pattern.compile(
-            "(?:order\\s*(?:number\\b|num\\b|no\\b|id\\b|#)|txn\\s*(?:id\\b|no\\b)|transaction\\s*(?:id\\b|number\\b|no\\b)|ref\\s*(?:number\\b|no\\b|#)|token\\s*(?:number\\b|no\\b|#))\\s*[:=.#-]{0,2}\\s*([A-Za-z0-9][A-Za-z0-9/_-]{1,40})",
+            "(?:order\\s*(?:number\\b|num\\b|no\\b|id\\b|#)|txn\\s*(?:id\\b|no\\b)|transaction\\s*(?:id\\b|number\\b|no\\b)|ref\\s*(?:number\\b|no\\b|#)|token\\s*(?:number\\b|no\\b|#))(?:\\s*[:=.#-]){0,3}\\s*([A-Za-z0-9][A-Za-z0-9/_-]{1,40})",
             Pattern.CASE_INSENSITIVE
     );
 
@@ -142,13 +142,25 @@ public class ReceiptTextParser {
             return result;
         }
 
-        // Normalize non-breaking spaces, smart dashes, and zero-width chars
+        // Normalize non-breaking spaces, smart dashes, zero-width chars, and Tesseract ₹ misreads on Indian GST receipts
         String normalizedText = rawText
                 .replace('\u00A0', ' ')
                 .replace('\u20B9', '₹')
                 .replace('\u2013', '-')
                 .replace('\u2014', '-')
                 .replaceAll("[\\u200B-\\u200D\\uFEFF]", "");
+
+        String lowerCheck = normalizedText.toLowerCase();
+        boolean likelyIndian = normalizedText.contains("₹") || lowerCheck.contains("gstin")
+                || lowerCheck.contains("cgst") || lowerCheck.contains("sgst")
+                || lowerCheck.contains("igst") || lowerCheck.contains("rupees")
+                || lowerCheck.contains("inr");
+        if (likelyIndian) {
+            // Tesseract often reads the Rupee symbol ₹ as €, £, ¥, or stray 'R' before a formatted decimal amount
+            normalizedText = normalizedText
+                    .replaceAll("(?<![A-Za-z0-9])[€£¥]\\s*(?=\\d)", "₹")
+                    .replaceAll("(?<=[:=\\s])R\\s*(?=\\d[\\d,]*\\.\\d{2})", "₹");
+        }
 
         String[] lines = Arrays.stream(normalizedText.split("\\r?\\n"))
                 .map(l -> l.replaceAll("[ \\t]+", " ").trim())
@@ -198,7 +210,7 @@ public class ReceiptTextParser {
             }
         }
 
-        // Cross-check with "Amount in Words" if present!
+        // Cross-check with "Amount in Words" if present (also heals Tesseract ₹ -> '7'/'2' misreads like 75900.00 -> 5900.00!)
         BigDecimal wordsAmount = extractAmountFromWords(lines);
         if (wordsAmount != null && wordsAmount.compareTo(BigDecimal.ZERO) > 0) {
             if (total == null) {
@@ -206,6 +218,26 @@ public class ReceiptTextParser {
             } else if (totalRowPair != null && totalRowPair[1] != null
                     && wordsAmount.subtract(totalRowPair[1]).abs().compareTo(new BigDecimal("1.00")) <= 0) {
                 total = totalRowPair[1];
+            } else if (wordsAmount.subtract(total).abs().compareTo(new BigDecimal("2.00")) > 0) {
+                String totalStr = total.stripTrailingZeros().toPlainString();
+                String wordsStr = wordsAmount.stripTrailingZeros().toPlainString();
+                if (totalStr.endsWith(wordsStr) || (subtotal != null && tax != null
+                        && subtotal.add(tax).subtract(wordsAmount).abs().compareTo(new BigDecimal("2.00")) <= 0)) {
+                    total = wordsAmount.setScale(2, RoundingMode.HALF_UP);
+                }
+            }
+        }
+
+        // Heal Tesseract ₹ -> leading digit misread on tax (e.g. CGST 7450.00 + SGST 7450.00 when total - subtotal = 900.00!)
+        if (subtotal != null && total != null && total.compareTo(subtotal) > 0) {
+            BigDecimal expectedTax = total.subtract(subtotal);
+            if (tax == null || (tax.subtract(expectedTax).abs().compareTo(new BigDecimal("2.00")) > 0
+                    && tax.compareTo(subtotal) > 0)) {
+                // Only auto-heal when expectedTax is a realistic tax rate (0.5% - 35% of subtotal)
+                BigDecimal ratio = expectedTax.divide(subtotal, 4, RoundingMode.HALF_UP);
+                if (ratio.compareTo(new BigDecimal("0.005")) >= 0 && ratio.compareTo(new BigDecimal("0.35")) <= 0) {
+                    tax = expectedTax.setScale(2, RoundingMode.HALF_UP);
+                }
             }
         }
 
@@ -291,6 +323,19 @@ public class ReceiptTextParser {
                 String candidate = !inline.isEmpty() && inline.length() >= 3 ? inline : lines[i + 1].trim();
                 candidate = candidate.replaceAll("(?i)\\s*billing\\s*address.*", "").trim();
                 if (candidate.length() >= 3 && candidate.length() <= 80) {
+                    return candidate;
+                }
+            }
+        }
+
+        // Priority 2.5: Indian invoice footer "For <Vendor Name>" (clean of header logo icon artifacts like "N NextGen Digital")
+        for (int i = lines.length - 1; i >= Math.max(0, lines.length - 10); i--) {
+            String l = lines[i].trim();
+            if (l.matches("(?i)^for\\s+[A-Za-z][A-Za-z0-9 &.,'-]{2,60}$")) {
+                String candidate = l.replaceFirst("(?i)^for\\s+", "").replaceAll("[:.,]+$", "").trim();
+                String lowCand = candidate.toLowerCase();
+                if (!lowCand.matches(".*\\b(recipient|office|customer|original|duplicate|more|any|queries|assistance|support|help|billing|shipping|details|information|tax|payment|invoice|order|return)\\b.*")
+                        && candidate.length() >= 3) {
                     return candidate;
                 }
             }
@@ -798,11 +843,12 @@ public class ReceiptTextParser {
     }
 
     private String extractPaymentMode(String text, String[] lines) {
-        // Priority 1: Explicit "Mode of Payment: ..." label
+        // Priority 1: Explicit "Mode of Payment: ..." or "Mode : ..." label
         for (String line : lines) {
-            String low = line.toLowerCase();
-            if (low.contains("mode of payment") || low.contains("payment mode") || low.contains("payment method")) {
-                if (low.contains("upi") || low.contains("gpay") || low.contains("phonepe") || low.contains("paytm")) return "UPI";
+            String low = line.toLowerCase().trim();
+            if (low.contains("mode of payment") || low.contains("payment mode") || low.contains("payment method")
+                    || low.matches("^mode\\s*:.*")) {
+                if (low.contains("upi") || low.contains("gpay") || low.contains("google pay") || low.contains("phonepe") || low.contains("paytm")) return "UPI";
                 if (low.contains("net banking") || low.contains("netbanking") || low.contains("neft") || low.contains("rtgs") || low.contains("imps")) return "NET_BANKING";
                 if (low.contains("card") || low.contains("visa") || low.contains("mastercard") || low.contains("rupay")) return "CARD";
                 if (low.contains("wallet") || low.contains("amazon pay")) return "WALLET";

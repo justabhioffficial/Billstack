@@ -206,4 +206,73 @@ class ReceiptTextParserTest {
         assertEquals("DEL5-777888", result.getReceiptNumber());
         assertEquals("UPI", result.getPaymentMode());
     }
+
+    @Test
+    @DisplayName("NextGen Digital camera receipt extracts exact vendor, date, total, CGST+SGST, Invoice No. :, and UPI")
+    void testNextGenDigitalReceipt() {
+        String text = """
+                N NextGen Digital
+                Grow. Engage. Convert.
+                Digital Marketing Agency
+                SCO 118, Sector 17-C, Chandigarh - 160017
+                GSTIN: 04ABCDE1234F1Z5
+                TAX INVOICE
+                Invoice No. : INV-2026-0491
+                Invoice Date : 25-12-2026
+                Place of Supply : Chandigarh (04)
+                # Description Qty Rate (₹) Amount (₹)
+                1 Social Media Marketing 1 5,000.00 5,000.00
+                Services
+                Subtotal : ₹5,000.00
+                CGST (9%) : ₹450.00
+                SGST (9%) : ₹450.00
+                Total : ₹5,900.00
+                Amount in Words:
+                Rupees Five Thousand Nine Hundred Only
+                Payment Details:
+                Mode : UPI (Google Pay)
+                UTR/Ref No. : 428735649281
+                Payment Date: 25-12-2026, 14:32 PM
+                Thank you for your business!
+                For NextGen Digital
+                Authorized Signatory
+                """;
+
+        OcrResultDto result = parser.parseText(text);
+        assertEquals("NextGen Digital", result.getVendorName());
+        assertEquals(LocalDate.of(2026, 12, 25), result.getReceiptDate());
+        assertEquals(new BigDecimal("5900.00"), result.getTotalAmount());
+        assertEquals(new BigDecimal("900.00"), result.getTaxAmount());
+        assertEquals("INV-2026-0491", result.getReceiptNumber());
+        assertEquals("UPI", result.getPaymentMode());
+        assertEquals("INR", result.getCurrency());
+        assertTrue(result.getOverallConfidence().doubleValue() >= 90.0);
+    }
+
+    @Test
+    @DisplayName("Heals Tesseract Rupee symbol misreads (€ / 7 prefix) using Amount in Words and Subtotal")
+    void testTesseractRupeeMisreadHealing() {
+        String text = """
+                N NextGen Digital
+                GSTIN: 04ABCDE1234F1Z5
+                Invoice No. : INV-2026-0491
+                Invoice Date : 25-12-2026
+                Subtotal : €5,000.00
+                CGST (9%) : 7450.00
+                SGST (9%) : 7450.00
+                Total : 75,900.00
+                Amount in Words:
+                Rupees Five Thousand Nine Hundred Only
+                Mode : UPI (Google Pay)
+                For NextGen Digital
+                """;
+
+        OcrResultDto result = parser.parseText(text);
+        assertEquals("NextGen Digital", result.getVendorName());
+        assertEquals(new BigDecimal("5900.00"), result.getTotalAmount());
+        assertEquals(new BigDecimal("900.00"), result.getTaxAmount());
+        assertEquals("INV-2026-0491", result.getReceiptNumber());
+        assertEquals("UPI", result.getPaymentMode());
+        assertEquals("INR", result.getCurrency());
+    }
 }

@@ -94,4 +94,41 @@ class PaddleOCRServicePdfBoxTest {
         assertNull(result.getReceiptNumber());
         assertEquals(0, BigDecimal.ZERO.compareTo(result.getOverallConfidence()));
     }
+
+    @Test
+    @DisplayName("Tesseract TSV parser reconstructs lines in reading order and averages real word confidence")
+    void testParseTesseractTsv() {
+        ReceiptTextParser parser = new ReceiptTextParser();
+        PaddleOCRService service = new PaddleOCRService(parser, new MockOCRService(parser), "auto");
+
+        String tsv = "level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext\n"
+                + "5\t1\t1\t1\t1\t1\t10\t10\t50\t20\t96.0\tNextGen\n"
+                + "5\t1\t1\t1\t1\t2\t65\t10\t50\t20\t94.0\tDigital\n"
+                + "5\t1\t1\t1\t2\t1\t10\t40\t40\t20\t90.0\tTotal:\n"
+                + "5\t1\t1\t1\t2\t2\t60\t40\t60\t20\t92.0\t5,900.00\n";
+
+        PaddleOCRService.TesseractOutput out = service.parseTesseractTsv(tsv);
+        assertNotNull(out);
+        assertEquals("NextGen Digital\nTotal: 5,900.00", out.text);
+        assertEquals(93.0, out.confidence, 0.01);
+    }
+
+    @Test
+    @DisplayName("Image preprocessor converts small photo to contrast-stretched grayscale")
+    void testPreprocessImageForOcr() {
+        ReceiptTextParser parser = new ReceiptTextParser();
+        PaddleOCRService service = new PaddleOCRService(parser, new MockOCRService(parser), "auto");
+
+        java.awt.image.BufferedImage small = new java.awt.image.BufferedImage(400, 600, java.awt.image.BufferedImage.TYPE_INT_RGB);
+        java.awt.Graphics2D g = small.createGraphics();
+        g.setColor(new java.awt.Color(200, 200, 200));
+        g.fillRect(0, 0, 400, 600);
+        g.setColor(new java.awt.Color(80, 80, 80));
+        g.fillRect(50, 50, 300, 20);
+        g.dispose();
+
+        java.awt.image.BufferedImage prepped = service.preprocessImageForOcr(small);
+        assertEquals(java.awt.image.BufferedImage.TYPE_BYTE_GRAY, prepped.getType());
+        assertTrue(prepped.getWidth() >= 800, "Small receipt photos should be upscaled for crisp Tesseract OCR");
+    }
 }

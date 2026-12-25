@@ -14,6 +14,9 @@ RUN mvn package -DskipTests
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
 
+# Install lightweight Tesseract OCR + English traineddata + fonts for pure-Docker JPG/PNG/scanned PDF OCR (~20MB)
+RUN apk add --no-cache tesseract-ocr tesseract-ocr-data-eng fontconfig ttf-dejavu
+
 # Create non-root user and uploads directory
 RUN addgroup -S billstack && adduser -S billstack -G billstack && mkdir -p /app/uploads && chown -R billstack:billstack /app
 
