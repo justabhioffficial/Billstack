@@ -529,12 +529,13 @@ export const ReceiptDetailsPage: React.FC = () => {
                     </div>
                     <input
                       type="number"
+                      inputMode="decimal"
                       step="0.01"
                       min="0.01"
                       required
                       value={totalAmount}
                       onChange={(e) => setTotalAmount(e.target.value === '' ? '' : parseFloat(e.target.value))}
-                      className={`w-full px-3.5 py-2 bg-slate-50 border rounded-lg text-xs font-bold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 ${getFieldBorderClass('total', true)}`}
+                      className={`w-full min-h-[44px] sm:min-h-[38px] px-3.5 py-2 bg-slate-50 border rounded-[6px] text-base sm:text-xs font-bold text-slate-900 tabular-nums focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 ${getFieldBorderClass('total', true)}`}
                     />
                   </div>
 
@@ -547,11 +548,12 @@ export const ReceiptDetailsPage: React.FC = () => {
                     </div>
                     <input
                       type="number"
+                      inputMode="decimal"
                       step="0.01"
                       min="0"
                       value={taxAmount}
                       onChange={(e) => setTaxAmount(e.target.value === '' ? '' : parseFloat(e.target.value))}
-                      className={`w-full px-3.5 py-2 bg-slate-50 border rounded-lg text-xs font-semibold focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 ${getFieldBorderClass('tax', false)}`}
+                      className={`w-full min-h-[44px] sm:min-h-[38px] px-3.5 py-2 bg-slate-50 border rounded-[6px] text-base sm:text-xs font-semibold tabular-nums focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 ${getFieldBorderClass('tax', false)}`}
                     />
                   </div>
                 </div>

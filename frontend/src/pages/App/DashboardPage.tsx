@@ -486,62 +486,101 @@ export const DashboardPage: React.FC = () => {
             </div>
 
             {recentReceipts.length > 0 ? (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="bg-[#F8FAFC] border-b border-[#E8EDF2] text-[12px] font-medium text-[#64748B]">
-                      <th className="py-2.5 px-5">Date</th>
-                      <th className="py-2.5 px-4">Vendor</th>
-                      <th className="py-2.5 px-4">Reference</th>
-                      <th className="py-2.5 px-4">Category</th>
-                      <th className="py-2.5 px-4">Classification</th>
-                      <th className="py-2.5 px-4 text-right">Amount</th>
-                      <th className="py-2.5 px-5">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#E8EDF2] text-[13px]">
-                    {recentReceipts.map((r) => {
-                      const biz = getIsBusiness(r);
-                      return (
-                        <tr key={r.id} className="h-[48px] hover:bg-[#F8FAFC] transition-colors">
-                          <td className="px-5 text-[#64748B] whitespace-nowrap tabular-nums">
-                            {formatTableDate(r.receiptDate)}
-                          </td>
-                          <td className="px-4 font-medium text-[#172B4D]">
-                            <Link to={`/receipts/${r.id}`} className="hover:text-[#087F5B] hover:underline">
-                              {r.vendorName || r.originalFilename}
-                            </Link>
-                          </td>
-                          <td className="px-4 text-[#64748B] font-mono text-[12px] whitespace-nowrap">
-                            {r.receiptNumber ? (
-                              r.receiptNumber
-                            ) : (
-                              <span className="inline-flex items-center gap-1 text-[#8492A6]">
-                                <FileText className="w-3 h-3" strokeWidth={1.6} />
-                                {r.originalFilename.length > 18
-                                  ? `${r.originalFilename.slice(0, 18)}…`
-                                  : r.originalFilename}
-                              </span>
-                            )}
-                          </td>
-                          <td className="px-4 text-[#172B4D] whitespace-nowrap">
-                            {r.categoryName || 'Uncategorized'}
-                          </td>
-                          <td className="px-4 text-[#64748B] whitespace-nowrap">
-                            {biz ? 'Business' : 'Personal'}
-                          </td>
-                          <td className="px-4 text-right font-semibold text-[#172B4D] whitespace-nowrap tabular-nums">
-                            {formatINR(r.totalAmount)}
-                          </td>
-                          <td className="px-5 whitespace-nowrap">
-                            <Badge status={r.ocrStatus} />
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+              <>
+                {/* Mobile stacked transaction list (zero horizontal overflow!) */}
+                <ul className="md:hidden divide-y divide-[#E8EDF2]">
+                  {recentReceipts.map((r) => {
+                    const biz = getIsBusiness(r);
+                    return (
+                      <li key={r.id}>
+                        <Link
+                          to={`/receipts/${r.id}`}
+                          className="block px-4 py-3.5 hover:bg-[#F8FAFC] active:bg-[#F1F5F9] transition-colors"
+                        >
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="min-w-0">
+                              <div className="text-[14px] font-medium text-[#172B4D] truncate">
+                                {r.vendorName || r.originalFilename}
+                              </div>
+                              <div className="text-[12px] text-[#64748B] mt-0.5 flex items-center gap-1.5 flex-wrap">
+                                <span className="tabular-nums">{formatTableDate(r.receiptDate)}</span>
+                                <span>·</span>
+                                <span>{r.categoryName || 'Uncategorized'}</span>
+                                <span>·</span>
+                                <span>{biz ? 'Business' : 'Personal'}</span>
+                              </div>
+                            </div>
+                            <div className="text-right shrink-0 space-y-1">
+                              <div className="text-[14px] font-semibold text-[#172B4D] tabular-nums">
+                                {formatINR(r.totalAmount)}
+                              </div>
+                              <Badge status={r.ocrStatus} />
+                            </div>
+                          </div>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+
+                {/* Tablet/Desktop table */}
+                <div className="hidden md:block overflow-x-auto">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="bg-[#F8FAFC] border-b border-[#E8EDF2] text-[12px] font-medium text-[#64748B]">
+                        <th className="py-2.5 px-5">Date</th>
+                        <th className="py-2.5 px-4">Vendor</th>
+                        <th className="py-2.5 px-4">Reference</th>
+                        <th className="py-2.5 px-4">Category</th>
+                        <th className="py-2.5 px-4">Classification</th>
+                        <th className="py-2.5 px-4 text-right">Amount</th>
+                        <th className="py-2.5 px-5">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#E8EDF2] text-[13px]">
+                      {recentReceipts.map((r) => {
+                        const biz = getIsBusiness(r);
+                        return (
+                          <tr key={r.id} className="h-[48px] hover:bg-[#F8FAFC] transition-colors">
+                            <td className="px-5 text-[#64748B] whitespace-nowrap tabular-nums">
+                              {formatTableDate(r.receiptDate)}
+                            </td>
+                            <td className="px-4 font-medium text-[#172B4D]">
+                              <Link to={`/receipts/${r.id}`} className="hover:text-[#087F5B] hover:underline">
+                                {r.vendorName || r.originalFilename}
+                              </Link>
+                            </td>
+                            <td className="px-4 text-[#64748B] font-mono text-[12px] whitespace-nowrap">
+                              {r.receiptNumber ? (
+                                r.receiptNumber
+                              ) : (
+                                <span className="inline-flex items-center gap-1 text-[#8492A6]">
+                                  <FileText className="w-3 h-3" strokeWidth={1.6} />
+                                  {r.originalFilename.length > 18
+                                    ? `${r.originalFilename.slice(0, 18)}…`
+                                    : r.originalFilename}
+                                </span>
+                              )}
+                            </td>
+                            <td className="px-4 text-[#172B4D] whitespace-nowrap">
+                              {r.categoryName || 'Uncategorized'}
+                            </td>
+                            <td className="px-4 text-[#64748B] whitespace-nowrap">
+                              {biz ? 'Business' : 'Personal'}
+                            </td>
+                            <td className="px-4 text-right font-semibold text-[#172B4D] whitespace-nowrap tabular-nums">
+                              {formatINR(r.totalAmount)}
+                            </td>
+                            <td className="px-5 whitespace-nowrap">
+                              <Badge status={r.ocrStatus} />
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </>
             ) : (
               <div className="px-5 py-12 text-center space-y-3">
                 <p className="text-[14px] font-medium text-[#172B4D]">No expenses recorded for this period.</p>
