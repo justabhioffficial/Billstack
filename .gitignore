@@ -30,3 +30,8 @@ backend/.env
 backend/data/
 *.mv.db
 *.trace.db
+
+# Android signing secrets (NEVER commit!)
+*.keystore
+*.jks
+signing-key-info.txt

@@ -7,7 +7,7 @@ interface AppDownloadModalProps {
   onClose: () => void;
 }
 
-const APK_DOWNLOAD_URL = (import.meta as any).env?.VITE_ANDROID_APK_URL || '';
+const APK_DOWNLOAD_URL = (import.meta as any).env?.VITE_ANDROID_APK_URL || '/downloads/Dhanvarya.apk';
 
 export const AppDownloadModal: React.FC<AppDownloadModalProps> = ({ isOpen, onClose }) => {
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
@@ -126,31 +126,27 @@ export const AppDownloadModal: React.FC<AppDownloadModalProps> = ({ isOpen, onCl
             </button>
           </div>
 
-          {/* Direct Android APK (when hosted) */}
-          {hasRealApk ? (
+          {/* Direct Android APK (signed TWA package) */}
+          {hasRealApk && (
             <a
               href={APK_DOWNLOAD_URL}
-              target="_blank"
-              rel="noopener noreferrer"
+              download={APK_DOWNLOAD_URL.startsWith('/') ? 'Dhanvarya.apk' : undefined}
+              target={APK_DOWNLOAD_URL.startsWith('http') ? '_blank' : undefined}
+              rel={APK_DOWNLOAD_URL.startsWith('http') ? 'noopener noreferrer' : undefined}
               onClick={() => analytics.trackAppDownload('android_apk')}
-              className="w-full p-3.5 rounded-[6px] border border-[#DDE3EA] hover:border-[#14283F] bg-white flex items-center justify-between transition-colors"
+              className="w-full p-3.5 rounded-[6px] border border-[#087F5B] hover:bg-[#EEF7F4] bg-white flex items-center justify-between transition-colors"
             >
               <div className="flex items-center gap-3">
-                <Download className="w-4 h-4 text-[#087F5B]" strokeWidth={1.8} />
+                <div className="w-9 h-9 rounded-[6px] bg-[#EEF7F4] flex items-center justify-center shrink-0">
+                  <Download className="w-4 h-4 text-[#087F5B]" strokeWidth={1.9} />
+                </div>
                 <div>
                   <div className="text-[13px] font-semibold text-[#172B4D]">Download Android APK</div>
-                  <div className="text-[11px] text-[#64748B]">Direct installer package</div>
+                  <div className="text-[11px] text-[#64748B]">Signed installer · ~1.7 MB · Android 8+</div>
                 </div>
               </div>
-              <ExternalLink className="w-4 h-4 text-[#8492A6]" strokeWidth={1.6} />
+              <ExternalLink className="w-4 h-4 text-[#087F5B] shrink-0" strokeWidth={1.6} />
             </a>
-          ) : (
-            <div className="p-3.5 rounded-[6px] border border-[#E8EDF2] bg-white text-[12px] text-[#64748B] space-y-1">
-              <div className="font-medium text-[#172B4D]">Android APK status</div>
-              <p className="leading-snug">
-                No standalone signed APK is published yet. Use <strong>Install web app</strong> above on Android Chrome for a full-screen home-screen app experience.
-              </p>
-            </div>
           )}
 
           {/* Step-by-step Mobile Install Instructions */}

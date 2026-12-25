@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "app.web.dhanvarya_604b9.twa",
+        "sha256_cert_fingerprints": ["53:29:C9:8C:8C:38:98:D6:3D:7C:97:FD:E4:76:78:20:4B:15:27:C4:7E:1D:AD:C7:6E:14:22:ED:BE:3E:5E:BE"]
+      }
+    }]
