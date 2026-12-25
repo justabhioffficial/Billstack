@@ -1,0 +1,13 @@
+name = "dhanvarya-api-proxy"
+main = "src/index.js"
+compatibility_date = "2026-12-25"
+
+[observability]
+enabled = true
+
+[observability.traces]
+enabled = true
+
+[vars]
+ORIGIN_URL = "https://mybillstack.onrender.com"
+ALLOWED_ORIGINS = "https://dhanvarya-604b9.web.app,https://dhanvarya-604b9.firebaseapp.com,http://localhost:5173,http://localhost:3000"

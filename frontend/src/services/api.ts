@@ -7,7 +7,7 @@ const getApiBaseUrl = () => {
     return envUrl.endsWith('/') ? envUrl.slice(0, -1) : envUrl;
   }
   if ((import.meta as any).env?.PROD) {
-    return 'https://mybillstack.onrender.com/api/v1';
+    return 'https://dhanvarya-api-proxy.justabhiofficial724.workers.dev/api/v1';
   }
   return '/api/v1';
 };
