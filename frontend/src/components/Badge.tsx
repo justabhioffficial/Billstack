@@ -10,31 +10,31 @@ export const Badge: React.FC<BadgeProps> = ({ status }) => {
   switch (status) {
     case 'COMPLETED':
       return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
-          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-medium bg-emerald-50 text-emerald-800 border border-emerald-200/80">
+          <CheckCircle2 className="w-3 h-3 text-emerald-600" strokeWidth={2} />
           Completed
         </span>
       );
     case 'NEEDS_REVIEW':
       return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200">
-          <AlertCircle className="w-3.5 h-3.5 text-amber-600" />
+        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-medium bg-gold-100 text-amber-900 border border-amber-200">
+          <AlertCircle className="w-3 h-3 text-gold-600" strokeWidth={2} />
           Needs Review
         </span>
       );
     case 'PROCESSING':
     case 'UPLOADED':
       return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-blue-100 text-blue-800 border border-blue-200 animate-pulse">
-          <Clock className="w-3.5 h-3.5 text-blue-600" />
-          Processing OCR
+        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-navy-700 border border-slate-200">
+          <Clock className="w-3 h-3 text-navy-700" strokeWidth={2} />
+          Processing
         </span>
       );
     case 'FAILED':
       return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-rose-100 text-rose-800 border border-rose-200">
-          <FileWarning className="w-3.5 h-3.5 text-rose-600" />
-          OCR Failed
+        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-medium bg-rose-50 text-rose-800 border border-rose-200">
+          <FileWarning className="w-3 h-3 text-rose-600" strokeWidth={2} />
+          Failed
         </span>
       );
     default:

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Navbar } from '../../components/Navbar';
 import { Sidebar } from '../../components/Sidebar';
 import { MobileNav } from '../../components/MobileNav';
@@ -11,12 +11,14 @@ import { Receipt, Category } from '../../types';
 import { Search, Filter, Download, Plus, ChevronLeft, ChevronRight, FileSpreadsheet, Trash2 } from 'lucide-react';
 
 export const ReceiptsPage: React.FC = () => {
+  const [searchParams] = useSearchParams();
+  const initialQuery = searchParams.get('search') || '';
   const [receipts, setReceipts] = useState<Receipt[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [totalElements, setTotalElements] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [page, setPage] = useState(0);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(initialQuery);
   const [selectedCategory, setSelectedCategory] = useState('');
   const [selectedStatus, setSelectedStatus] = useState('');
   const [isBusinessFilter, setIsBusinessFilter] = useState<string>('all');
@@ -50,8 +52,16 @@ export const ReceiptsPage: React.FC = () => {
   };
 
   useEffect(() => {
+    const q = searchParams.get('search') || '';
+    if (q !== search) {
+      setSearch(q);
+      setPage(0);
+    }
+  }, [searchParams]);
+
+  useEffect(() => {
     fetchReceipts();
-  }, [page, selectedCategory, selectedStatus, isBusinessFilter]);
+  }, [page, selectedCategory, selectedStatus, isBusinessFilter, searchParams]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();

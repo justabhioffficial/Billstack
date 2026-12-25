@@ -8,19 +8,31 @@ export default {
     extend: {
       colors: {
         brand: {
-          50: '#eff6ff',
-          100: '#dbeafe',
-          200: '#bfdbfe',
-          500: '#3b82f6',
-          600: '#2563eb', // Primary brand color
-          700: '#1d4ed8',
-          900: '#1e3a8a',
+          50: '#ecfdf5',
+          100: '#d1fae5',
+          200: '#a7f3d0',
+          500: '#10b981',
+          600: '#059669', // Primary emerald action button
+          700: '#047857',
+          900: '#064e3b',
         },
-        surface: '#f8fafc',
+        navy: {
+          950: '#0b172a',
+          900: '#0f1f38', // Midnight navy sidebar
+          800: '#162947', // Subtle sidebar divider/hover
+          700: '#1e3a5f', // Chart navy
+          heading: '#0f2544', // Deep navy headings
+        },
+        gold: {
+          100: '#f7f1e3',
+          500: '#c59b43', // Muted gold chart & accent
+          600: '#a88232',
+        },
+        surface: '#f5f7fa', // Cool off-white background
         card: '#ffffff',
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+        sans: ['Inter', 'IBM Plex Sans', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
       },
     },
   },
