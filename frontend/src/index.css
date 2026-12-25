@@ -11,10 +11,6 @@
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     -webkit-font-smoothing: antialiased;
   }
-
-  h1, h2, h3, h4 {
-    color: #0f2544;
-  }
 }
 
 /* Hide and remove Netlify badges, drawers, and injected feedback widgets everywhere */
