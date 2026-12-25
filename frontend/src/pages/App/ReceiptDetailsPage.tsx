@@ -559,7 +559,7 @@ export const ReceiptDetailsPage: React.FC = () => {
                     type="text"
                     value={receiptNumber}
                     onChange={(e) => setReceiptNumber(e.target.value)}
-                    placeholder="e.g. RD-2026-0491"
+                    placeholder="e.g. INV-2026-0491"
                     className="w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs font-mono font-semibold focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"
                   />
                 </div>

@@ -3,8 +3,12 @@ package com.billstack.ocr;
 import com.billstack.dto.OcrResultDto;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.text.PDFTextStripper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Service;
 
@@ -12,6 +16,7 @@ import java.io.*;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
 import java.util.concurrent.TimeUnit;
 
 @Service
@@ -24,40 +29,62 @@ public class PaddleOCRService implements OCRService {
     private final ReceiptTextParser parser;
     private final MockOCRService mockFallbackService;
     private final ObjectMapper objectMapper = new ObjectMapper();
+    private final String ocrProvider;
 
-    public PaddleOCRService(ReceiptTextParser parser, MockOCRService mockFallbackService) {
+    public PaddleOCRService(
+            ReceiptTextParser parser,
+            MockOCRService mockFallbackService,
+            @Value("${billstack.ocr.provider:auto}") String ocrProvider
+    ) {
         this.parser = parser;
         this.mockFallbackService = mockFallbackService;
+        this.ocrProvider = ocrProvider != null ? ocrProvider.trim().toLowerCase() : "auto";
     }
 
     @Override
     public OcrResultDto processReceipt(InputStream imageStream, String originalFilename) {
+        if ("mock".equals(ocrProvider)) {
+            return mockFallbackService.processReceipt(imageStream, originalFilename);
+        }
+
         File tempFile = null;
         try {
+            String lowerName = originalFilename != null ? originalFilename.toLowerCase() : "";
             String suffix = ".png";
-            if (originalFilename != null) {
-                String lower = originalFilename.toLowerCase();
-                if (lower.endsWith(".pdf")) suffix = ".pdf";
-                else if (lower.endsWith(".jpg")) suffix = ".jpg";
-                else if (lower.endsWith(".jpeg")) suffix = ".jpeg";
-            }
+            if (lowerName.endsWith(".pdf")) suffix = ".pdf";
+            else if (lowerName.endsWith(".jpg")) suffix = ".jpg";
+            else if (lowerName.endsWith(".jpeg")) suffix = ".jpeg";
 
             tempFile = File.createTempFile("billstack_ocr_", suffix);
-            try (OutputStream os = new FileOutputStream(tempFile)) {
-                imageStream.transferTo(os);
+            if (imageStream != null) {
+                try (OutputStream os = new FileOutputStream(tempFile)) {
+                    imageStream.transferTo(os);
+                }
             }
 
+            // 1. PURE-JAVA PDF EXTRACTION via Apache PDFBox (runs natively inside Docker/Render in ~30ms!)
+            if (".pdf".equals(suffix) && tempFile.length() > 0) {
+                OcrResultDto pdfResult = extractWithPdfBox(tempFile);
+                if (pdfResult != null && pdfResult.getRawText() != null && !pdfResult.getRawText().isBlank()) {
+                    log.info("PDFBox extraction succeeded (confidence: {}, vendor: {}, total: {}, tax: {}, invNo: {})",
+                            pdfResult.getOverallConfidence(), pdfResult.getVendorName(),
+                            pdfResult.getTotalAmount(), pdfResult.getTaxAmount(), pdfResult.getReceiptNumber());
+                    return pdfResult;
+                }
+            }
+
+            // 2. Python OCR fallback (for scanned PDFs & JPG/PNG photos on hosts where Python + EasyOCR exist)
             File scriptFile = findScriptFile();
-            if (scriptFile != null && scriptFile.exists()) {
+            if (scriptFile != null && scriptFile.exists() && tempFile.length() > 0) {
                 OcrResultDto ocrResult = runOcrProcess(scriptFile.getAbsolutePath(), tempFile.getAbsolutePath());
                 if (ocrResult != null && ocrResult.getRawText() != null && !ocrResult.getRawText().trim().isEmpty()) {
-                    log.info("OCR extraction completed successfully (confidence: {}, vendor: {}, total: {})",
+                    log.info("Python OCR extraction succeeded (confidence: {}, vendor: {}, total: {})",
                             ocrResult.getOverallConfidence(), ocrResult.getVendorName(), ocrResult.getTotalAmount());
                     return ocrResult;
                 }
             }
         } catch (Exception e) {
-            log.warn("OCR processing exception, falling back: {}", e.getMessage());
+            log.warn("OCR processing error for '{}': {}", originalFilename, e.getMessage());
         } finally {
             if (tempFile != null && tempFile.exists()) {
                 try {
@@ -66,10 +93,49 @@ public class PaddleOCRService implements OCRService {
             }
         }
 
-        try (ByteArrayInputStream fallbackStream = new ByteArrayInputStream(new byte[0])) {
-            return mockFallbackService.processReceipt(fallbackStream, originalFilename);
+        // 3. NEVER fabricate fake vendor/amount mock data in production!
+        log.warn("Could not automatically extract text from '{}'. Marking NEEDS_REVIEW without fake data.", originalFilename);
+        OcrResultDto emptyResult = new OcrResultDto();
+        emptyResult.setRawText("Automatic extraction could not read this document. Please review and enter the receipt details manually.");
+        emptyResult.setCurrency("INR");
+        emptyResult.setOverallConfidence(BigDecimal.ZERO);
+        emptyResult.setFieldConfidences(new HashMap<>());
+        return emptyResult;
+    }
+
+    /**
+     * Pure-Java digital PDF text extraction preserving visual row layout via PDFBox sortByPosition.
+     * Package-visible for direct unit testing.
+     */
+    OcrResultDto extractWithPdfBox(File pdfFile) {
+        try (PDDocument document = Loader.loadPDF(pdfFile)) {
+            if (document.isEncrypted()) {
+                log.warn("PDF document is encrypted and cannot be extracted without password.");
+                return null;
+            }
+            PDFTextStripper stripper = new PDFTextStripper();
+            stripper.setSortByPosition(true);
+            stripper.setStartPage(1);
+            stripper.setEndPage(Math.min(document.getNumberOfPages(), 5));
+            String rawText = stripper.getText(document);
+
+            if (rawText == null) return null;
+            String cleaned = rawText.replace('\u00A0', ' ').trim();
+            long alnum = cleaned.chars().filter(Character::isLetterOrDigit).count();
+            if (alnum < 20) {
+                log.info("PDF appears to be scanned/image-only ({} alphanumeric chars); trying OCR fallback.", alnum);
+                return null;
+            }
+
+            OcrResultDto dto = parser.parseText(cleaned);
+            // Digital PDF text has near-100% character fidelity, so blend parser completeness (75%) + 98% text fidelity (25%)
+            double parserConf = dto.getOverallConfidence() != null ? dto.getOverallConfidence().doubleValue() : 0.0;
+            double blended = (parserConf * 0.75) + (98.0 * 0.25);
+            dto.setOverallConfidence(BigDecimal.valueOf(blended).setScale(2, RoundingMode.HALF_UP));
+            return dto;
         } catch (Exception ex) {
-            return mockFallbackService.processReceipt(null, originalFilename);
+            log.warn("PDFBox extraction failed: {}", ex.getMessage());
+            return null;
         }
     }
 
@@ -84,7 +150,6 @@ public class PaddleOCRService implements OCRService {
             pb.redirectErrorStream(true);
             process = pb.start();
 
-            // Read stdout on background thread so process cannot block on full pipe buffer
             StringBuilder output = new StringBuilder();
             Process finalProcess = process;
             Thread readerThread = new Thread(() -> {
@@ -120,7 +185,6 @@ public class PaddleOCRService implements OCRService {
                         String rawText = node.path("extractedText").asText("");
                         OcrResultDto dto = parser.parseText(rawText);
 
-                        // Blend parser field-completeness confidence (70%) with OCR engine text confidence (30%)
                         double parserConf = dto.getOverallConfidence() != null
                                 ? dto.getOverallConfidence().doubleValue() : 0.0;
                         double engineConf = node.path("confidence").asDouble(parserConf);
@@ -130,14 +194,10 @@ public class PaddleOCRService implements OCRService {
                     } else {
                         log.warn("OCR script returned non-success status: {}", node.path("error").asText());
                     }
-                } else {
-                    log.warn("OCR script output did not contain valid JSON: {}", stdout);
                 }
-            } else {
-                log.warn("OCR script exited with code {}. Output: {}", exitCode, stdout);
             }
         } catch (Exception e) {
-            log.warn("Error running OCR python script: {}", e.getMessage());
+            log.debug("Python OCR unavailable or failed: {}", e.getMessage());
             if (process != null) {
                 process.destroyForcibly();
             }

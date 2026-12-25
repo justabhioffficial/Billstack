@@ -32,9 +32,10 @@ public class ReceiptTextParser {
     private static final List<String[]> KNOWN_VENDORS = List.of(
             new String[]{"amazon web services", "Amazon Web Services"},
             new String[]{"aws cloud", "Amazon Web Services"},
-            new String[]{"amazon pay", "Amazon"},
             new String[]{"amazon.in", "Amazon"},
-            new String[]{"amazon seller", "Amazon"},
+            new String[]{"amazon seller services", "Amazon"},
+            new String[]{"amazon retail india", "Amazon"},
+            new String[]{"amazon pay", "Amazon"},
             new String[]{"swiggy", "Swiggy"},
             new String[]{"zomato", "Zomato"},
             new String[]{"uber", "Uber"},
@@ -78,13 +79,23 @@ public class ReceiptTextParser {
             "bill", "invoice", "receipt", "gst", "gstin", "name", "phone", "page", "na", "n/a"
     );
 
+    // FIXED: Negative lookbehind prevents slicing leading digits from unformatted 4+ digit numbers (e.g. 1758.20)!
     private static final Pattern DECIMAL_AMOUNT = Pattern.compile(
-            "(?:₹|INR|RS\\.?|\\$|USD|€|EUR|£|GBP)?\\s*([0-9]{1,3}(?:,[0-9]{2,3})*\\.[0-9]{2})",
-            Pattern.CASE_INSENSITIVE
+            "(?<![0-9,])([0-9]{1,3}(?:,[0-9]{2,3})+\\.[0-9]{2}|[0-9]+\\.[0-9]{2})(?![0-9])"
     );
 
     private static final Pattern FLEX_AMOUNT = Pattern.compile(
-            "(?:₹|INR|RS\\.?|\\$|USD|€|EUR|£|GBP)\\s*([0-9]{1,3}(?:,[0-9]{2,3})*(?:\\.[0-9]{1,2})?)|\\b([0-9]{1,3}(?:,[0-9]{2,3})*\\.[0-9]{2})\\b|\\b([0-9]+(?:\\.[0-9]{1,2})?)\\b",
+            "(?:₹|INR|RS\\.?|\\$|USD|€|EUR|£|GBP)\\s*([0-9]{1,3}(?:,[0-9]{2,3})+(?:\\.[0-9]{1,2})?|[0-9]+(?:\\.[0-9]{1,2})?)|(?<![0-9,])([0-9]{1,3}(?:,[0-9]{2,3})+\\.[0-9]{2}|[0-9]+\\.[0-9]{2})(?![0-9])|(?<![0-9,])([0-9]+(?:\\.[0-9]{1,2})?)(?![0-9])",
+            Pattern.CASE_INSENSITIVE
+    );
+
+    private static final Pattern DATE_INVOICE_ONLY_DMY = Pattern.compile(
+            "(?:invoice\\s*date|bill\\s*date|receipt\\s*date)\\s*[:=.#-]?\\s*(\\d{1,2})[-/.\\s](\\d{1,2}|[A-Za-z]{3,9})[-/.\\s](\\d{2,4})",
+            Pattern.CASE_INSENSITIVE
+    );
+
+    private static final Pattern DATE_INVOICE_ONLY_YMD = Pattern.compile(
+            "(?:invoice\\s*date|bill\\s*date|receipt\\s*date)\\s*[:=.#-]?\\s*(\\d{4})[-/.](\\d{1,2})[-/.](\\d{1,2})",
             Pattern.CASE_INSENSITIVE
     );
 
@@ -98,22 +109,27 @@ public class ReceiptTextParser {
             Pattern.CASE_INSENSITIVE
     );
 
-    private static final Pattern DATE_ANY_DMY = Pattern.compile(
-            "\\b(\\d{1,2})[-/.](\\d{1,2})[-/.](\\d{2,4})\\b"
-    );
-
+    private static final Pattern DATE_ANY_DMY = Pattern.compile("\\b(\\d{1,2})[-/.](\\d{1,2})[-/.](\\d{2,4})\\b");
     private static final Pattern DATE_ANY_DMONY = Pattern.compile(
             "\\b(\\d{1,2})[-/.,\\s]+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*[-/.,\\s]+(\\d{2,4})\\b",
             Pattern.CASE_INSENSITIVE
     );
-
     private static final Pattern DATE_ANY_MONDY = Pattern.compile(
             "\\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\\s+(\\d{1,2}),?\\s+(\\d{4})\\b",
             Pattern.CASE_INSENSITIVE
     );
+    private static final Pattern DATE_ANY_YMD = Pattern.compile("\\b(\\d{4})[-/.](\\d{1,2})[-/.](\\d{1,2})\\b");
 
-    private static final Pattern DATE_ANY_YMD = Pattern.compile(
-            "\\b(\\d{4})[-/.](\\d{1,2})[-/.](\\d{1,2})\\b"
+    // Invoice-specific patterns (strictly prioritized over Order ID / Ref No!)
+    // Longest alternatives ("number" before "num" before "no") so "Invoice Number" matches properly!
+    private static final Pattern PRIMARY_INVOICE_NO = Pattern.compile(
+            "(?:tax\\s*invoice\\s*(?:number\\b|num\\b|no\\b|#)|invoice\\s*(?:number\\b|num\\b|no\\b|#)|bill\\s*(?:number\\b|num\\b|no\\b|#)|receipt\\s*(?:number\\b|num\\b|no\\b|#)|inv\\s*(?:number\\b|num\\b|no\\b|#))\\s*[:=.#-]{0,2}\\s*([A-Za-z0-9][A-Za-z0-9/_-]{1,40})",
+            Pattern.CASE_INSENSITIVE
+    );
+
+    private static final Pattern SECONDARY_ORDER_NO = Pattern.compile(
+            "(?:order\\s*(?:number\\b|num\\b|no\\b|id\\b|#)|txn\\s*(?:id\\b|no\\b)|transaction\\s*(?:id\\b|number\\b|no\\b)|ref\\s*(?:number\\b|no\\b|#)|token\\s*(?:number\\b|no\\b|#))\\s*[:=.#-]{0,2}\\s*([A-Za-z0-9][A-Za-z0-9/_-]{1,40})",
+            Pattern.CASE_INSENSITIVE
     );
 
     public OcrResultDto parseText(String rawText) {
@@ -126,34 +142,74 @@ public class ReceiptTextParser {
             return result;
         }
 
-        String[] lines = Arrays.stream(rawText.split("\\r?\\n"))
-                .map(String::trim)
+        // Normalize non-breaking spaces, smart dashes, and zero-width chars
+        String normalizedText = rawText
+                .replace('\u00A0', ' ')
+                .replace('\u20B9', '₹')
+                .replace('\u2013', '-')
+                .replace('\u2014', '-')
+                .replaceAll("[\\u200B-\\u200D\\uFEFF]", "");
+
+        String[] lines = Arrays.stream(normalizedText.split("\\r?\\n"))
+                .map(l -> l.replaceAll("[ \\t]+", " ").trim())
                 .filter(l -> !l.isEmpty())
                 .toArray(String[]::new);
 
         // Currency detection
-        String currency = extractCurrency(rawText);
+        String currency = extractCurrency(normalizedText);
         result.setCurrency(currency);
 
         // 1. Vendor
-        String vendor = extractVendor(lines, rawText);
+        String vendor = extractVendor(lines, normalizedText);
         result.setVendorName(vendor);
         boolean hasVendor = vendor != null && !"Unknown Vendor".equals(vendor);
-        confidences.put("vendor", hasVendor ? new BigDecimal("92.00") : BigDecimal.ZERO);
+        confidences.put("vendor", hasVendor ? new BigDecimal("95.00") : BigDecimal.ZERO);
 
-        // 2. Date (prefer labeled invoice/bill date, never invent today silently at 95% confidence)
-        LocalDate date = extractDate(rawText, lines);
+        // 2. Date (prefer Invoice Date / Bill Date over Order Date / Due Date)
+        LocalDate date = extractDate(lines);
         result.setReceiptDate(date);
-        confidences.put("date", date != null ? new BigDecimal("94.00") : BigDecimal.ZERO);
+        confidences.put("date", date != null ? new BigDecimal("96.00") : BigDecimal.ZERO);
 
-        // 3. Tax & Subtotal (computed before total so we can cross-validate math!)
+        // 3. Extract tax & total — including Amazon/Flipkart combined "TOTAL: ₹6.81 ₹143.00" summary rows!
         BigDecimal subtotal = extractSubtotal(lines);
+        BigDecimal[] totalRowPair = extractTotalRowTaxAndTotal(lines);
         BigDecimal tax = extractTax(lines);
+        if (totalRowPair != null && totalRowPair[0] != null) {
+            if (tax == null) {
+                tax = totalRowPair[0];
+            } else if (totalRowPair[1] != null && tax.compareTo(totalRowPair[0]) != 0) {
+                // Summary TOTAL row is authoritative over line-item summation when subtotal/tax could double-count
+                BigDecimal taxDiff = tax.subtract(totalRowPair[0]).abs();
+                if (taxDiff.compareTo(new BigDecimal("0.05")) > 0) {
+                    tax = totalRowPair[0];
+                }
+            }
+        }
 
-        // 4. Total Amount (scored priority + math cross-validation!)
-        BigDecimal total = extractTotal(lines, rawText, subtotal, tax);
+        BigDecimal total = extractTotal(lines, subtotal, tax);
+        if (total == null && totalRowPair != null && totalRowPair[1] != null) {
+            total = totalRowPair[1];
+        }
+        // If total row explicitly had (tax, total) where total matches math or is higher, prefer that exact pair
+        if (totalRowPair != null && totalRowPair[0] != null && totalRowPair[1] != null) {
+            if (total == null || total.compareTo(totalRowPair[1]) < 0) {
+                total = totalRowPair[1];
+                tax = totalRowPair[0];
+            }
+        }
 
-        // Sanity check: tax cannot exceed total
+        // Cross-check with "Amount in Words" if present!
+        BigDecimal wordsAmount = extractAmountFromWords(lines);
+        if (wordsAmount != null && wordsAmount.compareTo(BigDecimal.ZERO) > 0) {
+            if (total == null) {
+                total = wordsAmount.setScale(2, RoundingMode.HALF_UP);
+            } else if (totalRowPair != null && totalRowPair[1] != null
+                    && wordsAmount.subtract(totalRowPair[1]).abs().compareTo(new BigDecimal("1.00")) <= 0) {
+                total = totalRowPair[1];
+            }
+        }
+
+        // Sanity check: tax cannot exceed or equal total
         if (tax != null && total != null && tax.compareTo(total) >= 0) {
             tax = null;
         }
@@ -166,37 +222,38 @@ public class ReceiptTextParser {
             BigDecimal diff = subtotal.add(tax).subtract(total).abs();
             mathMatches = diff.compareTo(new BigDecimal("2.00")) <= 0;
         }
+        boolean wordsMatches = wordsAmount != null && total != null
+                && wordsAmount.subtract(total).abs().compareTo(new BigDecimal("1.00")) <= 0;
 
         if (total != null) {
-            confidences.put("total", mathMatches ? new BigDecimal("99.00") : new BigDecimal("93.00"));
+            confidences.put("total", (mathMatches || wordsMatches) ? new BigDecimal("99.50") : new BigDecimal("94.00"));
         } else {
             confidences.put("total", BigDecimal.ZERO);
         }
-        confidences.put("tax", tax != null ? (mathMatches ? new BigDecimal("98.00") : new BigDecimal("88.00")) : BigDecimal.ZERO);
+        confidences.put("tax", tax != null ? (mathMatches ? new BigDecimal("99.00") : new BigDecimal("90.00")) : BigDecimal.ZERO);
 
-        // 5. Invoice Number
-        String invNo = extractInvoiceNo(lines, rawText);
+        // 5. Invoice Number (Invoice No strictly beats Order ID!)
+        String invNo = extractInvoiceNo(lines);
         result.setReceiptNumber(invNo);
-        confidences.put("invoiceNo", invNo != null ? new BigDecimal("90.00") : BigDecimal.ZERO);
+        confidences.put("invoiceNo", invNo != null ? new BigDecimal("95.00") : BigDecimal.ZERO);
 
         // 6. Payment Mode (never fabricate CASH when absent)
-        String payMode = extractPaymentMode(rawText);
+        String payMode = extractPaymentMode(normalizedText, lines);
         result.setPaymentMode(payMode);
-        confidences.put("paymentMode", payMode != null ? new BigDecimal("88.00") : BigDecimal.ZERO);
+        confidences.put("paymentMode", payMode != null ? new BigDecimal("92.00") : BigDecimal.ZERO);
 
         result.setFieldConfidences(confidences);
 
-        // Weighted confidence: core financial fields carry highest weight
         double weighted =
-                (confidences.get("vendor").doubleValue() * 0.25) +
+                (confidences.get("vendor").doubleValue() * 0.22) +
                 (confidences.get("total").doubleValue() * 0.35) +
-                (confidences.get("date").doubleValue() * 0.20) +
-                (confidences.get("tax").doubleValue() * 0.08) +
-                (confidences.get("invoiceNo").doubleValue() * 0.07) +
+                (confidences.get("date").doubleValue() * 0.18) +
+                (confidences.get("tax").doubleValue() * 0.10) +
+                (confidences.get("invoiceNo").doubleValue() * 0.10) +
                 (confidences.get("paymentMode").doubleValue() * 0.05);
 
-        if (mathMatches) {
-            weighted = Math.min(99.5, weighted + 4.0);
+        if (mathMatches || wordsMatches) {
+            weighted = Math.min(99.5, weighted + 3.0);
         }
 
         result.setOverallConfidence(BigDecimal.valueOf(weighted).setScale(2, RoundingMode.HALF_UP));
@@ -216,9 +273,8 @@ public class ReceiptTextParser {
     }
 
     private String extractVendor(String[] lines, String rawText) {
-        String lowerFull = rawText.toLowerCase();
-        // Check header lines first against known brands
-        int headerLimit = Math.min(lines.length, 10);
+        // Priority 1: Check header lines against well-known brands (handles amazon.in, AWS, Swiggy, Flipkart, etc.)
+        int headerLimit = Math.min(lines.length, 15);
         for (int i = 0; i < headerLimit; i++) {
             String low = lines[i].toLowerCase();
             for (String[] entry : KNOWN_VENDORS) {
@@ -228,7 +284,19 @@ public class ReceiptTextParser {
             }
         }
 
-        // Heuristic scoring across top lines
+        // Priority 2: "Sold By :" line (for marketplaces without brand logo text)
+        for (int i = 0; i < lines.length - 1; i++) {
+            if (lines[i].toLowerCase().matches("^sold\\s*by\\s*:?.*")) {
+                String inline = lines[i].replaceFirst("(?i)^sold\\s*by\\s*:?", "").trim();
+                String candidate = !inline.isEmpty() && inline.length() >= 3 ? inline : lines[i + 1].trim();
+                candidate = candidate.replaceAll("(?i)\\s*billing\\s*address.*", "").trim();
+                if (candidate.length() >= 3 && candidate.length() <= 80) {
+                    return candidate;
+                }
+            }
+        }
+
+        // Priority 3: Heuristic scoring across top lines
         String bestLine = null;
         int bestScore = Integer.MIN_VALUE;
         for (int i = 0; i < Math.min(lines.length, 10); i++) {
@@ -236,19 +304,18 @@ public class ReceiptTextParser {
             if (line.length() < 3 || line.length() > 70) continue;
 
             String low = line.toLowerCase();
-            if (low.matches(".*(tax invoice|cash memo|invoice|receipt|bill to|ship to|sold by|original for|duplicate for|gstin|pan no|cin no|phone|tel:|email|www\\.|http|@|pin code|pincode|subtotal|grand total|page \\d|thank you).*")) {
+            if (low.matches(".*(tax invoice|cash memo|bill of supply|invoice|receipt|bill to|ship to|sold by|original for|duplicate for|gstin|pan no|cin no|phone|tel:|email|www\\.|http|@|pin code|pincode|subtotal|grand total|page \\d|thank you|please note).*")) {
                 continue;
             }
             if (low.matches(".*\\b(road|rd\\.?|street|st\\.?|avenue|sector|floor|plot|building|nagar|colony|delhi|mumbai|bangalore|bengaluru|hyderabad|chennai|pune|kolkata|noida|gurgaon|gurugram|indore|india\\s*-?\\s*\\d{6})\\b.*")) {
                 continue;
             }
-            // Reject mostly numeric / punctuation lines
             long letters = line.chars().filter(Character::isLetter).count();
             long digits = line.chars().filter(Character::isDigit).count();
             if (letters < 3 || digits > letters) continue;
 
             int score = 20 - (i * 2);
-            if (low.matches(".*\\b(pvt|ltd|llp|inc|corp|technologies|solutions|services|enterprises|stores|mart|foods|cafe|restaurant)\\b.*")) {
+            if (low.matches(".*\\b(pvt|ltd|llp|inc|corp|private|limited|technologies|solutions|services|enterprises|stores|mart|foods|cafe|restaurant)\\b.*")) {
                 score += 12;
             }
             if (line.equals(line.toUpperCase()) && letters >= 4) {
@@ -264,7 +331,8 @@ public class ReceiptTextParser {
             return bestLine.replaceAll("\\s+", " ").trim();
         }
 
-        // Secondary fallback: known brand anywhere in text
+        // Fallback: known brand anywhere in document
+        String lowerFull = rawText.toLowerCase();
         for (String[] entry : KNOWN_VENDORS) {
             if (lowerFull.contains(entry[0])) {
                 return entry[1];
@@ -273,26 +341,24 @@ public class ReceiptTextParser {
         return "Unknown Vendor";
     }
 
-    private LocalDate extractDate(String rawText, String[] lines) {
-        // Priority 1: Explicitly labeled invoice/bill date lines (skip "Due Date")
+    private LocalDate extractDate(String[] lines) {
+        // Priority 1: Specifically "Invoice Date" / "Bill Date" / "Receipt Date" (even when on the same line as Order Date!)
         for (String line : lines) {
-            if (line.toLowerCase().contains("due date")) continue;
-            Matcher mYmd = DATE_LABELED_YMD.matcher(line);
-            if (mYmd.find()) {
-                LocalDate parsed = buildSafeDate(parseInt(mYmd.group(1)), parseInt(mYmd.group(2)), parseInt(mYmd.group(3)));
-                if (parsed != null) return parsed;
-            }
-            Matcher mDmy = DATE_LABELED_DMY.matcher(line);
-            if (mDmy.find()) {
-                int d = parseInt(mDmy.group(1));
-                int m = parseMonth(mDmy.group(2));
-                int y = normalizeYear(parseInt(mDmy.group(3)));
-                LocalDate parsed = buildSafeDate(y, m, d);
-                if (parsed != null) return parsed;
+            String low = line.toLowerCase();
+            if (low.contains("due date") || low.contains("print date")) continue;
+            if (low.matches(".*\\b(invoice\\s*date|bill\\s*date|receipt\\s*date)\\b.*")) {
+                LocalDate d = matchInvoiceDateOnly(line);
+                if (d != null) return d;
             }
         }
-
-        // Priority 2: Any valid date pattern (skip due date lines)
+        // Priority 2: Other labeled dates ("Order Date", "Date:", "Dated:")
+        for (String line : lines) {
+            String low = line.toLowerCase();
+            if (low.contains("due date") || low.contains("print date")) continue;
+            LocalDate d = matchLabeledDate(line);
+            if (d != null) return d;
+        }
+        // Priority 3: Any valid date pattern
         for (String line : lines) {
             if (line.toLowerCase().contains("due date")) continue;
             Matcher mYmd = DATE_ANY_YMD.matcher(line);
@@ -316,7 +382,40 @@ public class ReceiptTextParser {
                 if (parsed != null) return parsed;
             }
         }
+        return null;
+    }
 
+    private LocalDate matchInvoiceDateOnly(String line) {
+        Matcher mYmd = DATE_INVOICE_ONLY_YMD.matcher(line);
+        if (mYmd.find()) {
+            LocalDate parsed = buildSafeDate(parseInt(mYmd.group(1)), parseInt(mYmd.group(2)), parseInt(mYmd.group(3)));
+            if (parsed != null) return parsed;
+        }
+        Matcher mDmy = DATE_INVOICE_ONLY_DMY.matcher(line);
+        if (mDmy.find()) {
+            int d = parseInt(mDmy.group(1));
+            int m = parseMonth(mDmy.group(2));
+            int y = normalizeYear(parseInt(mDmy.group(3)));
+            LocalDate parsed = buildSafeDate(y, m, d);
+            if (parsed != null) return parsed;
+        }
+        return null;
+    }
+
+    private LocalDate matchLabeledDate(String line) {
+        Matcher mYmd = DATE_LABELED_YMD.matcher(line);
+        if (mYmd.find()) {
+            LocalDate parsed = buildSafeDate(parseInt(mYmd.group(1)), parseInt(mYmd.group(2)), parseInt(mYmd.group(3)));
+            if (parsed != null) return parsed;
+        }
+        Matcher mDmy = DATE_LABELED_DMY.matcher(line);
+        if (mDmy.find()) {
+            int d = parseInt(mDmy.group(1));
+            int m = parseMonth(mDmy.group(2));
+            int y = normalizeYear(parseInt(mDmy.group(3)));
+            LocalDate parsed = buildSafeDate(y, m, d);
+            if (parsed != null) return parsed;
+        }
         return null;
     }
 
@@ -357,10 +456,42 @@ public class ReceiptTextParser {
     private BigDecimal extractSubtotal(String[] lines) {
         for (String line : lines) {
             String low = line.toLowerCase();
-            if (low.matches(".*\\b(sub\\s*-?\\s*total|taxable\\s*(amount|value)|net\\s*before\\s*tax)\\b.*")) {
+            if (low.matches(".*\\b(sub\\s*-?\\s*total|taxable\\s*(amount|value)|net\\s*before\\s*tax|net\\s*amount)\\b.*")) {
+                // Skip pure header lines like "Net Amount Tax Rate Tax Type"
+                if (low.contains("tax rate") || low.contains("tax type")) continue;
                 BigDecimal val = extractLastAmountFromLine(line, true);
-                if (val != null && val.compareTo(BigDecimal.ZERO) > 0) {
+                if (isReasonableAmount(val)) {
                     return val;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Handles Amazon.in / Flipkart / GST invoice summary rows like:
+     * "TOTAL: ₹6.81 ₹143.00" (first decimal = tax, last decimal = grand total!)
+     */
+    private BigDecimal[] extractTotalRowTaxAndTotal(String[] lines) {
+        for (int i = 0; i < lines.length; i++) {
+            String line = lines[i];
+            String low = line.toLowerCase().trim();
+            if (low.matches("^total\\s*:?(\\s+.*)?$") && !low.contains("qty") && !low.contains("items") && !low.contains("discount")) {
+                String targetLine = line;
+                List<BigDecimal> decimals = extractAllDecimalAmounts(targetLine);
+                if (decimals.isEmpty() && i + 1 < lines.length) {
+                    decimals = extractAllDecimalAmounts(lines[i + 1]);
+                }
+                if (decimals.size() >= 2) {
+                    BigDecimal first = decimals.get(decimals.size() - 2);
+                    BigDecimal last = decimals.get(decimals.size() - 1);
+                    if (isReasonableAmount(first) && isReasonableAmount(last) && first.compareTo(last) < 0) {
+                        // Sanity: tax should be <= 40% of grand total on a standard GST invoice
+                        BigDecimal ratio = first.divide(last, 4, RoundingMode.HALF_UP);
+                        if (ratio.compareTo(new BigDecimal("0.40")) <= 0) {
+                            return new BigDecimal[]{first.setScale(2, RoundingMode.HALF_UP), last.setScale(2, RoundingMode.HALF_UP)};
+                        }
+                    }
                 }
             }
         }
@@ -376,27 +507,39 @@ public class ReceiptTextParser {
 
         for (String line : lines) {
             String low = line.toLowerCase();
-            // Skip GSTIN / Tax ID / HSN / SAC lines
-            if (low.matches(".*\\b(gstin|gst\\s*no|gst\\s*number|tax\\s*id|vat\\s*no|hsn|sac|pan|cin)\\b.*")) {
+            if (low.matches(".*\\b(gstin|gst\\s*no|gst\\s*number|tax\\s*id|vat\\s*no|hsn|sac|pan|cin|tax\\s*rate|tax\\s*type|tax\\s*invoice|reverse\\s*charge)\\b.*")) {
                 continue;
             }
-            // Strip percentage tokens like "@ 9%", "(18%)", "9.0%" so we never extract the rate as the tax amount!
             String stripped = line.replaceAll("@?\\s*\\(?\\d+(?:\\.\\d+)?\\s*%\\)?", " ");
 
-            if (low.contains("cgst")) {
-                BigDecimal val = extractLastAmountFromLine(stripped, false);
-                if (isReasonableAmount(val)) cgst = (cgst == null) ? val : cgst.add(val);
-            } else if (low.contains("sgst")) {
-                BigDecimal val = extractLastAmountFromLine(stripped, false);
-                if (isReasonableAmount(val)) sgst = (sgst == null) ? val : sgst.add(val);
-            } else if (low.contains("utgst")) {
-                BigDecimal val = extractLastAmountFromLine(stripped, false);
-                if (isReasonableAmount(val)) utgst = (utgst == null) ? val : utgst.add(val);
-            } else if (low.contains("igst")) {
-                BigDecimal val = extractLastAmountFromLine(stripped, false);
-                if (isReasonableAmount(val)) igst = (igst == null) ? val : igst.add(val);
-            } else if (low.matches(".*\\b(total\\s*gst|total\\s*tax|tax\\s*amount|gst\\s*amount|sales\\s*tax|vat|service\\s*tax|gst|tax)\\b.*")) {
-                if (low.contains("taxable") || low.contains("tax invoice") || low.contains("inclusive")) {
+            // Handle multiple GST components on the SAME line (e.g. "CGST 9% 180.00 SGST 9% 180.00")
+            boolean matchedGstKeyword = false;
+            Matcher gstMatcher = Pattern.compile("(?i)\\b(cgst|sgst|utgst|igst)\\b").matcher(stripped);
+            List<int[]> gstSpans = new ArrayList<>();
+            List<String> gstTypes = new ArrayList<>();
+            while (gstMatcher.find()) {
+                gstTypes.add(gstMatcher.group(1).toLowerCase());
+                gstSpans.add(new int[]{gstMatcher.start(), gstMatcher.end()});
+            }
+            if (!gstTypes.isEmpty()) {
+                matchedGstKeyword = true;
+                for (int k = 0; k < gstTypes.size(); k++) {
+                    int segStart = gstSpans.get(k)[0];
+                    int segEnd = (k + 1 < gstSpans.size()) ? gstSpans.get(k + 1)[0] : stripped.length();
+                    String segment = stripped.substring(segStart, segEnd);
+                    BigDecimal val = extractTaxAmountFromRow(segment);
+                    if (!isReasonableAmount(val)) continue;
+                    switch (gstTypes.get(k)) {
+                        case "cgst" -> cgst = (cgst == null) ? val : cgst.add(val);
+                        case "sgst" -> sgst = (sgst == null) ? val : sgst.add(val);
+                        case "utgst" -> utgst = (utgst == null) ? val : utgst.add(val);
+                        case "igst" -> igst = (igst == null) ? val : igst.add(val);
+                    }
+                }
+            }
+
+            if (!matchedGstKeyword && low.matches(".*\\b(total\\s*gst|total\\s*tax|tax\\s*amount|gst\\s*amount|sales\\s*tax|vat|service\\s*tax|gst|tax)\\b.*")) {
+                if (low.contains("taxable") || low.contains("inclusive") || low.contains("payable under")) {
                     continue;
                 }
                 BigDecimal val = extractLastAmountFromLine(stripped, false);
@@ -419,7 +562,27 @@ public class ReceiptTextParser {
         return genericTax != null ? genericTax.setScale(2, RoundingMode.HALF_UP) : null;
     }
 
-    private BigDecimal extractTotal(String[] lines, String rawText, BigDecimal subtotal, BigDecimal tax) {
+    /**
+     * In tabular Amazon/GST rows like "... 136.19 5% IGST 6.81 143.00", the tax amount is
+     * the SECOND-TO-LAST decimal if there are 2+ decimals after the tax keyword (taxAmt, rowTotal).
+     */
+    private BigDecimal extractTaxAmountFromRow(String strippedLine) {
+        int taxIdx = -1;
+        Matcher kw = Pattern.compile("(?i)\\b(cgst|sgst|utgst|igst)\\b").matcher(strippedLine);
+        if (kw.find()) taxIdx = kw.end();
+        String after = taxIdx >= 0 ? strippedLine.substring(taxIdx) : strippedLine;
+        List<BigDecimal> decimals = extractAllDecimalAmounts(after);
+        if (decimals.size() >= 2) {
+            // Usually [taxAmount, lineTotal] -> taxAmount is the smaller first one!
+            BigDecimal first = decimals.get(0);
+            BigDecimal last = decimals.get(decimals.size() - 1);
+            if (first.compareTo(last) < 0) return first;
+        }
+        if (!decimals.isEmpty()) return decimals.get(0);
+        return extractLastAmountFromLine(after, false);
+    }
+
+    private BigDecimal extractTotal(String[] lines, BigDecimal subtotal, BigDecimal tax) {
         record Candidate(BigDecimal amount, int score, int lineIdx) {}
         List<Candidate> candidates = new ArrayList<>();
 
@@ -427,27 +590,24 @@ public class ReceiptTextParser {
             String line = lines[i];
             String low = line.toLowerCase();
 
-            // Strictly ignore non-total lines
-            if (low.matches(".*\\b(sub\\s*-?\\s*total|total\\s*qty|total\\s*quantity|total\\s*items?|total\\s*units?|total\\s*weight|total\\s*tax|total\\s*gst|total\\s*discount|total\\s*savings|savings|round\\s*off|gstin|phone|mobile|tel|pincode|zip|hsn|sac)\\b.*")) {
+            if (low.matches(".*\\b(sub\\s*-?\\s*total|total\\s*qty|total\\s*quantity|total\\s*items?|total\\s*units?|total\\s*weight|total\\s*tax|total\\s*gst|total\\s*discount|total\\s*savings|savings|round\\s*off|gstin|phone|mobile|tel|pincode|zip|hsn|sac|tax\\s*rate|tax\\s*type)\\b.*")) {
                 continue;
             }
 
             int baseScore = 0;
-            if (low.matches(".*\\b(grand\\s*total|net\\s*payable|total\\s*payable|amount\\s*payable|net\\s*amount|amount\\s*due|balance\\s*due|final\\s*total|bill\\s*amount|total\\s*due|invoice\\s*total)\\b.*")) {
+            if (low.matches(".*\\b(grand\\s*total|net\\s*payable|total\\s*payable|amount\\s*payable|amount\\s*due|balance\\s*due|final\\s*total|bill\\s*amount|total\\s*due|invoice\\s*total)\\b.*")) {
                 baseScore = 100;
             } else if (low.matches(".*\\b(total\\s*amount|amount\\s*paid|net\\s*total|gross\\s*total|total\\s*inr|total\\s*usd|paid\\s*amount|payable)\\b.*")) {
                 baseScore = 85;
             } else if (low.matches(".*\\btotal\\b.*")) {
-                baseScore = 60;
+                baseScore = 65;
             }
 
             if (baseScore > 0) {
                 BigDecimal val = extractLastAmountFromLine(line, true);
                 if (isReasonableAmount(val)) {
                     int score = baseScore;
-                    // Favor lines closer to the bottom of the receipt
                     if (i >= lines.length / 2) score += 8;
-                    // Strong bonus when math checks out: subtotal + tax ≈ total
                     if (subtotal != null && tax != null) {
                         BigDecimal diff = subtotal.add(tax).subtract(val).abs();
                         if (diff.compareTo(new BigDecimal("2.00")) <= 0) {
@@ -472,18 +632,14 @@ public class ReceiptTextParser {
             return candidates.get(0).amount;
         }
 
-        // Fallback: if we extracted both subtotal & tax, compute sum
         if (subtotal != null && tax != null) {
             return subtotal.add(tax).setScale(2, RoundingMode.HALF_UP);
         }
 
-        // Last resort: largest currency decimal amount in the bottom 60% of the document
         BigDecimal maxVal = null;
-        int startIdx = (int) (lines.length * 0.4);
+        int startIdx = (int) (lines.length * 0.35);
         for (int i = startIdx; i < lines.length; i++) {
-            Matcher m = DECIMAL_AMOUNT.matcher(lines[i]);
-            while (m.find()) {
-                BigDecimal val = parseAmount(m.group(1));
+            for (BigDecimal val : extractAllDecimalAmounts(lines[i])) {
                 if (isReasonableAmount(val) && (maxVal == null || val.compareTo(maxVal) > 0)) {
                     maxVal = val;
                 }
@@ -492,30 +648,99 @@ public class ReceiptTextParser {
         return maxVal != null ? maxVal.setScale(2, RoundingMode.HALF_UP) : null;
     }
 
+    /**
+     * Parses Indian/English "Amount in Words: One Hundred Forty-three only" for cross-validation!
+     */
+    private BigDecimal extractAmountFromWords(String[] lines) {
+        for (int i = 0; i < lines.length; i++) {
+            String low = lines[i].toLowerCase();
+            if (low.contains("amount in words") || low.contains("total in words")) {
+                String candidate = lines[i].replaceFirst("(?i).*?(?:amount|total)\\s+in\\s+words\\s*:?", "").trim();
+                if (candidate.isEmpty() && i + 1 < lines.length) {
+                    candidate = lines[i + 1].trim();
+                }
+                BigDecimal parsed = wordsToNumber(candidate);
+                if (parsed != null && parsed.compareTo(BigDecimal.ZERO) > 0) {
+                    return parsed;
+                }
+            }
+        }
+        return null;
+    }
+
+    private BigDecimal wordsToNumber(String rawWords) {
+        if (rawWords == null || rawWords.isBlank()) return null;
+        Map<String, Long> small = Map.ofEntries(
+                Map.entry("zero", 0L), Map.entry("one", 1L), Map.entry("two", 2L), Map.entry("three", 3L),
+                Map.entry("four", 4L), Map.entry("five", 5L), Map.entry("six", 6L), Map.entry("seven", 7L),
+                Map.entry("eight", 8L), Map.entry("nine", 9L), Map.entry("ten", 10L), Map.entry("eleven", 11L),
+                Map.entry("twelve", 12L), Map.entry("thirteen", 13L), Map.entry("fourteen", 14L), Map.entry("fifteen", 15L),
+                Map.entry("sixteen", 16L), Map.entry("seventeen", 17L), Map.entry("eighteen", 18L), Map.entry("nineteen", 19L),
+                Map.entry("twenty", 20L), Map.entry("thirty", 30L), Map.entry("forty", 40L), Map.entry("fourty", 40L),
+                Map.entry("fifty", 50L), Map.entry("sixty", 60L), Map.entry("seventy", 70L), Map.entry("eighty", 80L),
+                Map.entry("ninety", 90L)
+        );
+        String cleaned = rawWords.toLowerCase().replaceAll("[-,]", " ").replaceAll("[^a-z\\s]", " ");
+        String[] tokens = cleaned.split("\\s+");
+        long total = 0;
+        long current = 0;
+        boolean matchedAny = false;
+        for (String t : tokens) {
+            if (t.isEmpty() || t.equals("and") || t.equals("only") || t.equals("rupees") || t.equals("inr")) continue;
+            if (small.containsKey(t)) {
+                current += small.get(t);
+                matchedAny = true;
+            } else if (t.equals("hundred")) {
+                current = (current == 0 ? 1 : current) * 100;
+                matchedAny = true;
+            } else if (t.equals("thousand")) {
+                total += (current == 0 ? 1 : current) * 1000;
+                current = 0;
+                matchedAny = true;
+            } else if (t.equals("lakh") || t.equals("lac") || t.equals("lakhs")) {
+                total += (current == 0 ? 1 : current) * 100000;
+                current = 0;
+                matchedAny = true;
+            } else if (t.equals("crore") || t.equals("crores")) {
+                total += (current == 0 ? 1 : current) * 10000000;
+                current = 0;
+                matchedAny = true;
+            } else if (t.equals("paise") || t.equals("paisa")) {
+                break; // stop before paise section for simple whole-number cross-check
+            }
+        }
+        return matchedAny ? BigDecimal.valueOf(total + current) : null;
+    }
+
+    private List<BigDecimal> extractAllDecimalAmounts(String line) {
+        String clean = line.replaceAll("\\b\\d{1,4}[-/.]\\d{1,2}[-/.]\\d{2,4}\\b", " ")
+                .replaceAll("\\b\\d{1,2}:\\d{2}(?::\\d{2})?\\b", " ");
+        List<BigDecimal> list = new ArrayList<>();
+        Matcher m = DECIMAL_AMOUNT.matcher(clean);
+        while (m.find()) {
+            BigDecimal v = parseAmount(m.group(1));
+            if (v != null && v.compareTo(BigDecimal.ZERO) > 0) {
+                list.add(v);
+            }
+        }
+        return list;
+    }
+
     private BigDecimal extractLastAmountFromLine(String line, boolean preferDecimal) {
-        // Strip leading dates so "Date 24/12/2026 Total 590.00" doesn't capture date digits
+        List<BigDecimal> decimals = extractAllDecimalAmounts(line);
+        if (!decimals.isEmpty()) {
+            return decimals.get(decimals.size() - 1);
+        }
+
         String clean = line.replaceAll("\\b\\d{1,4}[-/.]\\d{1,2}[-/.]\\d{2,4}\\b", " ")
                 .replaceAll("\\b\\d{1,2}:\\d{2}(?::\\d{2})?\\b", " ");
 
-        Matcher decMatcher = DECIMAL_AMOUNT.matcher(clean);
-        BigDecimal lastDec = null;
-        while (decMatcher.find()) {
-            BigDecimal v = parseAmount(decMatcher.group(1));
-            if (v != null && v.compareTo(BigDecimal.ZERO) > 0) {
-                lastDec = v;
-            }
-        }
-        if (lastDec != null) return lastDec;
-
         if (!preferDecimal) {
-            // Try integer only after colon/currency/equals
-            Matcher cur = Pattern.compile("(?:[:=]|₹|INR|RS\\.?|\\$|USD|€|EUR|£|GBP)\\s*([0-9,]+(?:\\.[0-9]{1,2})?)", Pattern.CASE_INSENSITIVE).matcher(clean);
+            Matcher cur = Pattern.compile("(?:[:=]|₹|INR|RS\\.?|\\$|USD|€|EUR|£|GBP)\\s*([0-9]{1,3}(?:,[0-9]{2,3})+(?:\\.[0-9]{1,2})?|[0-9]+(?:\\.[0-9]{1,2})?)", Pattern.CASE_INSENSITIVE).matcher(clean);
             BigDecimal last = null;
             while (cur.find()) {
                 BigDecimal v = parseAmount(cur.group(1));
-                if (v != null && v.compareTo(BigDecimal.ZERO) > 0 && v.compareTo(new BigDecimal("10000000")) < 0) {
-                    last = v;
-                }
+                if (isReasonableAmount(v)) last = v;
             }
             return last;
         }
@@ -525,9 +750,7 @@ public class ReceiptTextParser {
         while (flex.find()) {
             String raw = flex.group(1) != null ? flex.group(1) : (flex.group(2) != null ? flex.group(2) : flex.group(3));
             BigDecimal v = parseAmount(raw);
-            if (v != null && v.compareTo(BigDecimal.ZERO) > 0 && v.compareTo(new BigDecimal("10000000")) < 0) {
-                lastFlex = v;
-            }
+            if (isReasonableAmount(v)) lastFlex = v;
         }
         return lastFlex;
     }
@@ -547,29 +770,47 @@ public class ReceiptTextParser {
                 && val.compareTo(new BigDecimal("100000000")) < 0;
     }
 
-    private String extractInvoiceNo(String[] lines, String rawText) {
-        Pattern invPattern = Pattern.compile(
-                "(?:tax\\s*invoice\\s*(?:no|num|number|#)|invoice\\s*(?:no|num|number|#)|receipt\\s*(?:no|num|number|#)|bill\\s*(?:no|num|number|#)|order\\s*(?:id|no|number|#)|inv\\s*(?:no|#)|txn\\s*(?:id|no)|ref\\s*(?:no|#)|token\\s*(?:no|#))\\s*[:=.#-]?\\s*([A-Za-z0-9][A-Za-z0-9/_-]{1,40})",
-                Pattern.CASE_INSENSITIVE
-        );
+    private String extractInvoiceNo(String[] lines) {
+        // Priority 1: Explicit Invoice / Bill / Receipt Number (NEVER return Order ID when Invoice No exists!)
         for (String line : lines) {
-            Matcher m = invPattern.matcher(line);
+            Matcher m = PRIMARY_INVOICE_NO.matcher(line);
             while (m.find()) {
                 String candidate = m.group(1).trim().replaceAll("[,;:.]+$", "");
-                String low = candidate.toLowerCase();
-                if (!INVOICE_STOP_WORDS.contains(low)
-                        && candidate.length() >= 3
-                        && candidate.chars().anyMatch(Character::isDigit)) {
-                    return candidate;
-                }
+                if (isValidRefCode(candidate)) return candidate;
+            }
+        }
+        // Priority 2: Order ID / Txn ID / Ref No
+        for (String line : lines) {
+            Matcher m = SECONDARY_ORDER_NO.matcher(line);
+            while (m.find()) {
+                String candidate = m.group(1).trim().replaceAll("[,;:.]+$", "");
+                if (isValidRefCode(candidate)) return candidate;
             }
         }
         return null;
     }
 
-    private String extractPaymentMode(String text) {
-        if (text == null) return null;
-        String lower = text.toLowerCase();
+    private boolean isValidRefCode(String candidate) {
+        String low = candidate.toLowerCase();
+        return !INVOICE_STOP_WORDS.contains(low)
+                && candidate.length() >= 3
+                && candidate.chars().anyMatch(Character::isDigit);
+    }
+
+    private String extractPaymentMode(String text, String[] lines) {
+        // Priority 1: Explicit "Mode of Payment: ..." label
+        for (String line : lines) {
+            String low = line.toLowerCase();
+            if (low.contains("mode of payment") || low.contains("payment mode") || low.contains("payment method")) {
+                if (low.contains("upi") || low.contains("gpay") || low.contains("phonepe") || low.contains("paytm")) return "UPI";
+                if (low.contains("net banking") || low.contains("netbanking") || low.contains("neft") || low.contains("rtgs") || low.contains("imps")) return "NET_BANKING";
+                if (low.contains("card") || low.contains("visa") || low.contains("mastercard") || low.contains("rupay")) return "CARD";
+                if (low.contains("wallet") || low.contains("amazon pay")) return "WALLET";
+                if (low.contains("cash")) return "CASH";
+            }
+        }
+        // Priority 2: Keywords in full text (ignoring "Cash Memo" header boilerplate!)
+        String lower = text.toLowerCase().replace("cash memo", " ");
         if (lower.matches("(?s).*\\b(upi|gpay|google\\s*pay|phonepe|paytm|bhim)\\b.*")
                 || lower.matches("(?s).*@[a-z]{2,}(okaxis|okhdfcbank|okicici|oksbi|ybl|ibl|axl|paytm).*")) {
             return "UPI";
@@ -583,7 +824,7 @@ public class ReceiptTextParser {
         if (lower.matches("(?s).*\\b(wallet|amazon\\s*pay)\\b.*")) {
             return "WALLET";
         }
-        if (lower.matches("(?s).*\\b(cash\\s*memo|paid\\s*by\\s*cash|cash\\s*tendered|payment\\s*mode\\s*[:=]?\\s*cash|\\bcash\\b)\\b.*")) {
+        if (lower.matches("(?s).*\\b(paid\\s*by\\s*cash|cash\\s*tendered|payment\\s*in\\s*cash|\\bcash\\s*paid\\b)\\b.*")) {
             return "CASH";
         }
         return null;

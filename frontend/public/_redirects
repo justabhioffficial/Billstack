@@ -1,2 +1,2 @@
-/api/* https://mybillstack.onrender.com/api/:splat 200
+/api/* https://dhanvarya-api-proxy.justabhiofficial724.workers.dev/api/:splat 200
 /* /index.html 200

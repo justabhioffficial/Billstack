@@ -103,4 +103,107 @@ class ReceiptTextParserTest {
         assertEquals("SR-441", result.getReceiptNumber());
         assertEquals("CASH", result.getPaymentMode());
     }
+
+    @Test
+    @DisplayName("Amazon.in Tax Invoice extracts exact vendor, date, total, IGST, invoice number, and UPI")
+    void testAmazonInTaxInvoice() {
+        String text = """
+                amazon.in
+                Tax Invoice/Bill of Supply/Cash Memo
+                (Original for Recipient)
+                Sold By : Billing Address :
+                RK WORLDINFOCOM PRIVATE LIMITED Abhishek singh
+                PAN No: AAECR0564M Chandigarh university gate no.02
+                GST Registration No: 06AAECR0564M1Z7 MORINDA, PUNJAB, 140413
+                Order Number: 403-1728744-6907544 Invoice Number : DEL5-6864631
+                Order Date: 29.11.2026 Invoice Details : HR-DEL5-1293787125-2627
+                Invoice Date : 30.11.2026
+                Sl. Description Unit Price Qty Net Amount Tax Rate Tax Type Tax Amount Total Amount
+                1 Hair & Care Almond Vitamin E Hair Oil 500ml ₹136.19 1 ₹136.19 5% IGST ₹6.81 ₹143.00
+                TOTAL: ₹6.81 ₹143.00
+                Amount in Words:
+                One Hundred Forty-three only
+                For RK WORLDINFOCOM PRIVATE LIMITED:
+                Authorized Signatory
+                Whether tax is payable under reverse charge - No
+                Payment Transaction ID: TXN99123 Date & Time: 30/11/2026, 18:13:33 Invoice Value: 143.00 Mode of Payment: UPI
+                """;
+
+        OcrResultDto result = parser.parseText(text);
+        assertEquals("Amazon", result.getVendorName());
+        assertEquals(LocalDate.of(2026, 11, 30), result.getReceiptDate());
+        assertEquals(new BigDecimal("143.00"), result.getTotalAmount());
+        assertEquals(new BigDecimal("6.81"), result.getTaxAmount());
+        assertEquals("DEL5-6864631", result.getReceiptNumber());
+        assertEquals("UPI", result.getPaymentMode());
+        assertEquals("INR", result.getCurrency());
+        assertTrue(result.getOverallConfidence().doubleValue() >= 92.0);
+    }
+
+    @Test
+    @DisplayName("Does not truncate 4+ digit unformatted amounts (regression: 1758.20 must never become 758.20)")
+    void testUnformattedFourDigitAmountRegression() {
+        String text = """
+                Croma Electronics
+                Invoice No: CRM-2026-901
+                Invoice Date: 18/12/2026
+                Subtotal: 1490.00
+                Total GST: 268.20
+                GRAND TOTAL: ₹ 1758.20
+                Paid by Credit Card
+                """;
+
+        OcrResultDto result = parser.parseText(text);
+        assertEquals(new BigDecimal("1758.20"), result.getTotalAmount());
+        assertEquals(new BigDecimal("268.20"), result.getTaxAmount());
+        assertEquals("CRM-2026-901", result.getReceiptNumber());
+        assertEquals("CARD", result.getPaymentMode());
+        assertEquals(LocalDate.of(2026, 12, 18), result.getReceiptDate());
+    }
+
+    @Test
+    @DisplayName("Prefers Invoice Date over Order Date when both appear on the same line")
+    void testOrderDateAndInvoiceDateSameLine() {
+        String text = """
+                Flipkart Wholesale
+                Order Date: 28.11.2026 Invoice Date: 30.11.2026
+                Invoice No: FKT-55412
+                CGST 9% 180.00 SGST 9% 180.00
+                Grand Total: ₹2,360.00
+                Payment Mode: Net Banking
+                """;
+
+        OcrResultDto result = parser.parseText(text);
+        assertEquals("Flipkart", result.getVendorName());
+        assertEquals(LocalDate.of(2026, 11, 30), result.getReceiptDate());
+        assertEquals(new BigDecimal("360.00"), result.getTaxAmount());
+        assertEquals(new BigDecimal("2360.00"), result.getTotalAmount());
+        assertEquals("FKT-55412", result.getReceiptNumber());
+        assertEquals("NET_BANKING", result.getPaymentMode());
+    }
+
+    @Test
+    @DisplayName("Handles multi-line TOTAL row and Amount in Words cross-check")
+    void testSplitTotalRowAndAmountInWords() {
+        String text = """
+                amazon.in
+                Tax Invoice/Bill of Supply/Cash Memo
+                Sold By: RK WORLDINFOCOM PRIVATE LIMITED
+                Invoice Number: DEL5-777888
+                Invoice Date: 12.12.2026
+                TOTAL:
+                ₹18.00 ₹218.00
+                Amount in Words:
+                Two Hundred Eighteen only
+                Mode of Payment: UPI
+                """;
+
+        OcrResultDto result = parser.parseText(text);
+        assertEquals("Amazon", result.getVendorName());
+        assertEquals(LocalDate.of(2026, 12, 12), result.getReceiptDate());
+        assertEquals(new BigDecimal("218.00"), result.getTotalAmount());
+        assertEquals(new BigDecimal("18.00"), result.getTaxAmount());
+        assertEquals("DEL5-777888", result.getReceiptNumber());
+        assertEquals("UPI", result.getPaymentMode());
+    }
 }

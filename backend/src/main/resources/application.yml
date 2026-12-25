@@ -50,8 +50,8 @@ billstack:
       secret-key: ${S3_SECRET_KEY:mock_secret_key}
       region: ${S3_REGION:ap-south-1}
   ocr:
-    provider: ${OCR_PROVIDER:mock}
-    api-key: ${OCR_API_KEY:mock_ocr_key}
+    provider: ${OCR_PROVIDER:auto}
+    api-key: ${OCR_API_KEY:}
   razorpay:
     key-id: ${RAZORPAY_KEY_ID:${BILLSTACK_RAZORPAY_KEY_ID:}}
     key-secret: ${RAZORPAY_KEY_SECRET:${BILLSTACK_RAZORPAY_KEY_SECRET:}}
