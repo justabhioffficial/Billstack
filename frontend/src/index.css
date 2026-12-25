@@ -4,12 +4,16 @@
 
 @layer base {
   body {
-    background-color: #f5f7fa;
-    color: #0f2544;
+    background-color: #F5F7FA;
+    color: #172B4D;
     position: relative;
     min-height: 100vh;
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
   }
 }
 

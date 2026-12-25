@@ -46,8 +46,8 @@ export const VendorAnalyticsPage: React.FC = () => {
           {/* Header */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
             <div>
-              <h1 className="text-2xl font-bold text-slate-900">Vendor Intelligence & Recurring Subscriptions</h1>
-              <p className="text-slate-500 text-sm mt-1">Track top vendors, recurring software/service subscriptions, average spend, and MoM shifts.</p>
+              <h1 className="text-[26px] font-semibold text-[#172B4D] tracking-tight">Vendors</h1>
+              <p className="text-[#64748B] text-[13px] mt-1">Vendor spend totals, repeat merchants, and average transaction amounts.</p>
             </div>
             <div className="w-full sm:w-72">
               <input

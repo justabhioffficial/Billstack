@@ -2,8 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard, Receipt, BarChart3, Tags, CreditCard, Settings,
-  ShieldAlert, Plus, PieChart, Store, FileCheck, Calculator,
-  Sparkles, Gift, TrendingUp, X
+  ShieldAlert, Plus, TrendingUp, Store, FileCheck, Calculator,
+  MessageSquare, Gift, X, PanelLeftClose, PanelLeftOpen, LucideIcon
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -11,15 +11,33 @@ interface SidebarProps {
   onOpenUpload: () => void;
 }
 
+interface NavItem {
+  to: string;
+  label: string;
+  icon: LucideIcon;
+}
+
 export const Sidebar: React.FC<SidebarProps> = ({ onOpenUpload }) => {
   const { user } = useAuth();
   const [isMobileOpen, setIsMobileOpen] = useState(false);
-  const [isDesktopVisible, setIsDesktopVisible] = useState(true);
+  const [isCollapsed, setIsCollapsed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('dhanvarya_sidebar_collapsed') === 'true';
+    } catch {
+      return false;
+    }
+  });
 
   useEffect(() => {
     const handleToggle = () => {
       if (window.innerWidth >= 768) {
-        setIsDesktopVisible((prev) => !prev);
+        setIsCollapsed((prev) => {
+          const next = !prev;
+          try {
+            localStorage.setItem('dhanvarya_sidebar_collapsed', String(next));
+          } catch {}
+          return next;
+        });
       } else {
         setIsMobileOpen((prev) => !prev);
       }
@@ -28,33 +46,44 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenUpload }) => {
     return () => window.removeEventListener('toggle-mobile-sidebar', handleToggle);
   }, []);
 
-  const primaryItems = [
-    { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { to: '/receipts', label: 'Receipts & Expenses', icon: Receipt },
-    { to: '/intelligence', label: 'Expense Intelligence', icon: PieChart },
-    { to: '/vendors', label: 'Vendor Intelligence', icon: Store },
-    { to: '/monthly-review', label: 'Executive Review', icon: FileCheck },
-    { to: '/ca-review', label: 'CA Checklist', icon: Calculator },
-    { to: '/ask', label: 'Ask Dhanvarya', icon: Sparkles },
-    { to: '/referrals', label: 'Refer & Earn', icon: Gift },
+  const workspaceItems: NavItem[] = [
+    { to: '/dashboard', label: 'Overview', icon: LayoutDashboard },
+    { to: '/receipts', label: 'Receipts & expenses', icon: Receipt },
+    { to: '/intelligence', label: 'Expense analysis', icon: TrendingUp },
+    { to: '/vendors', label: 'Vendors', icon: Store },
+    { to: '/reports', label: 'Reports', icon: BarChart3 },
   ];
 
-  const secondaryItems = [
-    { to: '/reports', label: 'Reports & Analytics', icon: BarChart3 },
-    { to: '/categories', label: 'Categories & Rules', icon: Tags },
-    { to: '/billing', label: 'Billing & Plan', icon: CreditCard },
+  const accountingItems: NavItem[] = [
+    { to: '/monthly-review', label: 'Executive review', icon: FileCheck },
+    { to: '/ca-review', label: 'CA checklist', icon: Calculator },
+    { to: '/categories', label: 'Categories & rules', icon: Tags },
+    { to: '/ask', label: 'Ask Dhanvarya', icon: MessageSquare },
+  ];
+
+  const preferenceItems: NavItem[] = [
+    { to: '/billing', label: 'Billing & plans', icon: CreditCard },
     { to: '/settings', label: 'Settings', icon: Settings },
   ];
 
-  const adminItems = user?.role === 'ADMIN'
+  const secondaryItems: NavItem[] = [
+    { to: '/referrals', label: 'Refer & earn', icon: Gift },
+  ];
+
+  const adminItems: NavItem[] = user?.role === 'ADMIN'
     ? [
-        { to: '/admin/founder-dashboard', label: 'Founder Dashboard', icon: TrendingUp },
-        { to: '/admin', label: 'Admin Health', icon: ShieldAlert },
+        { to: '/admin/founder-dashboard', label: 'Founder dashboard', icon: TrendingUp },
+        { to: '/admin', label: 'System health', icon: ShieldAlert },
       ]
     : [];
 
-  const renderGroup = (items: typeof primaryItems, onItemClick?: () => void) => (
+  const renderSection = (title: string, items: NavItem[], collapsed: boolean, onItemClick?: () => void) => (
     <div className="space-y-0.5">
+      {!collapsed && (
+        <div className="px-3 pb-1 text-[11px] font-medium text-slate-400 tracking-wide">
+          {title}
+        </div>
+      )}
       {items.map((item) => {
         const Icon = item.icon;
         return (
@@ -62,127 +91,171 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenUpload }) => {
             key={item.to}
             to={item.to}
             onClick={onItemClick}
+            title={collapsed ? item.label : undefined}
+            aria-label={item.label}
             className={({ isActive }) =>
-              `flex items-center gap-3 px-3 py-2 rounded-md text-[13px] font-medium transition-colors border-l-2 ${
+              `relative flex items-center ${collapsed ? 'justify-center px-0' : 'gap-2.5 px-3'} py-2 rounded-[6px] text-[13px] font-medium transition-colors ${
                 isActive
-                  ? 'bg-white/10 text-white border-brand-500'
-                  : 'text-slate-300 border-transparent hover:bg-navy-800 hover:text-white'
+                  ? 'bg-[#1C3552] text-white'
+                  : 'text-slate-300 hover:bg-[#19304B] hover:text-white'
               }`
             }
           >
-            <Icon className="w-4 h-4 shrink-0 opacity-90" strokeWidth={1.75} />
-            <span className="truncate">{item.label}</span>
+            {({ isActive }) => (
+              <>
+                {isActive && (
+                  <span
+                    className="absolute left-0 top-1.5 bottom-1.5 w-[2px] bg-[#087F5B] rounded-r"
+                    aria-hidden="true"
+                  />
+                )}
+                <Icon className="w-[18px] h-[18px] shrink-0" strokeWidth={1.6} />
+                {!collapsed && <span className="truncate">{item.label}</span>}
+              </>
+            )}
           </NavLink>
         );
       })}
     </div>
   );
 
-  const renderNavList = (onItemClick?: () => void) => (
-    <nav className="space-y-4">
-      {renderGroup(primaryItems, onItemClick)}
-      <div className="border-t border-navy-800 pt-3">
-        {renderGroup(secondaryItems, onItemClick)}
-      </div>
-      {adminItems.length > 0 && (
-        <div className="border-t border-navy-800 pt-3">
-          {renderGroup(adminItems, onItemClick)}
-        </div>
-      )}
-    </nav>
-  );
-
   return (
     <>
       {/* Desktop Midnight Navy Sidebar */}
-      {isDesktopVisible && (
-        <aside className="hidden md:flex flex-col w-60 bg-navy-900 border-r border-navy-950 min-h-[calc(100vh-4rem)] p-3.5 justify-between shrink-0">
-          <div className="space-y-4">
+      <aside
+        className={`hidden md:flex flex-col sticky top-0 h-screen bg-[#14283F] border-r border-[#0D1D2F] justify-between shrink-0 transition-[width] duration-150 ${
+          isCollapsed ? 'w-[68px]' : 'w-[236px]'
+        }`}
+      >
+        <div className="flex flex-col min-h-0 flex-1 overflow-y-auto">
+          {/* Brand Header */}
+          <div className={`h-14 flex items-center border-b border-[#1E3654] shrink-0 ${isCollapsed ? 'justify-center px-2' : 'justify-between px-4'}`}>
+            {!isCollapsed ? (
+              <NavLink to="/dashboard" className="flex items-center gap-2 min-w-0">
+                <div className="bg-white rounded-[4px] px-1.5 py-0.5 shrink-0">
+                  <img src="/logo.png" alt="Dhanvarya" className="h-6 w-auto object-contain" />
+                </div>
+              </NavLink>
+            ) : (
+              <NavLink
+                to="/dashboard"
+                title="Dhanvarya"
+                className="w-8 h-8 rounded-[6px] bg-white flex items-center justify-center overflow-hidden"
+              >
+                <span className="text-sm font-bold text-[#14283F]">D</span>
+              </NavLink>
+            )}
+            {!isCollapsed && (
+              <button
+                type="button"
+                onClick={() => {
+                  setIsCollapsed(true);
+                  try { localStorage.setItem('dhanvarya_sidebar_collapsed', 'true'); } catch {}
+                }}
+                title="Collapse sidebar"
+                aria-label="Collapse sidebar"
+                className="p-1 text-slate-400 hover:text-white rounded hover:bg-[#1C3552] transition-colors"
+              >
+                <PanelLeftClose className="w-4 h-4" strokeWidth={1.6} />
+              </button>
+            )}
+          </div>
+
+          <div className="p-3 space-y-5 flex-1">
+            {/* Upload Receipt Action */}
             <button
+              type="button"
               onClick={onOpenUpload}
-              className="w-full flex items-center justify-center gap-2 bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm py-2.5 px-4 rounded-md transition-colors"
+              title={isCollapsed ? 'Upload receipt' : undefined}
+              aria-label="Upload receipt"
+              className={`w-full flex items-center justify-center gap-2 bg-[#087F5B] hover:bg-[#066649] text-white font-medium text-[13px] ${
+                isCollapsed ? 'h-9 px-0' : 'py-2 px-3'
+              } rounded-[6px] transition-colors`}
             >
-              <Plus className="w-4 h-4" strokeWidth={2} />
-              Upload Receipt
+              <Plus className="w-4 h-4 shrink-0" strokeWidth={2} />
+              {!isCollapsed && <span>Upload receipt</span>}
             </button>
 
-            {renderNavList()}
+            <nav className="space-y-5" aria-label="Main navigation">
+              {renderSection('Workspace', workspaceItems, isCollapsed)}
+              {renderSection('Accounting', accountingItems, isCollapsed)}
+              {renderSection('Preferences', preferenceItems, isCollapsed)}
+              {adminItems.length > 0 && renderSection('Administration', adminItems, isCollapsed)}
+            </nav>
           </div>
+        </div>
 
-          <div className="pt-4 border-t border-navy-800">
-            <div className="bg-navy-800/80 border border-white/10 rounded-md p-3">
-              <div className="flex items-center justify-between text-xs mb-1">
-                <span className="font-semibold text-white">Free Plan</span>
-                <span className="text-slate-300 font-medium tabular-nums">20 / mo</span>
-              </div>
-              <p className="text-[11px] text-slate-400 mb-2.5 leading-snug">
-                Unlimited uploads & tax-ready exports on Pro.
-              </p>
-              <NavLink
-                to="/billing"
-                className="block text-center text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700 py-1.5 rounded-md transition-colors"
-              >
-                Upgrade for ₹99/mo
+        {/* Lower Secondary Area */}
+        <div className="p-3 border-t border-[#1E3654] space-y-2 shrink-0">
+          {renderSection('More', secondaryItems, isCollapsed)}
+          {isCollapsed && (
+            <button
+              type="button"
+              onClick={() => {
+                setIsCollapsed(false);
+                try { localStorage.setItem('dhanvarya_sidebar_collapsed', 'false'); } catch {}
+              }}
+              title="Expand sidebar"
+              aria-label="Expand sidebar"
+              className="w-full flex items-center justify-center py-2 text-slate-400 hover:text-white hover:bg-[#1C3552] rounded-[6px] transition-colors"
+            >
+              <PanelLeftOpen className="w-4 h-4" strokeWidth={1.6} />
+            </button>
+          )}
+          {!isCollapsed && (
+            <div className="px-3 py-2 rounded-[6px] bg-[#19304B] border border-[#244164] flex items-center justify-between text-[11px]">
+              <span className="text-slate-300 font-medium">Free plan</span>
+              <NavLink to="/billing" className="text-[#8CE0C0] hover:text-white font-medium">
+                Manage
               </NavLink>
             </div>
-          </div>
-        </aside>
-      )}
+          )}
+        </div>
+      </aside>
 
-      {/* Mobile Midnight Navy Slide-Over Drawer */}
+      {/* Mobile Drawer */}
       {isMobileOpen && (
         <div className="fixed inset-0 z-50 md:hidden flex">
           <div
-            className="fixed inset-0 bg-navy-950/60 transition-opacity"
+            className="fixed inset-0 bg-[#0D1D2F]/60"
             onClick={() => setIsMobileOpen(false)}
           />
-
-          <div className="relative flex-1 max-w-xs w-full bg-navy-900 flex flex-col justify-between p-4 z-10 h-full overflow-y-auto border-r border-navy-950">
-            <div className="space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-navy-800">
-                <div className="bg-white rounded-md px-2 py-1">
-                  <img src="/logo.png" alt="Dhanvarya Logo" className="h-8 w-auto object-contain" />
+          <div className="relative flex-1 max-w-[260px] w-full bg-[#14283F] flex flex-col justify-between z-10 h-full overflow-y-auto border-r border-[#0D1D2F]">
+            <div>
+              <div className="h-14 px-4 flex items-center justify-between border-b border-[#1E3654]">
+                <div className="bg-white rounded-[4px] px-1.5 py-0.5">
+                  <img src="/logo.png" alt="Dhanvarya" className="h-6 w-auto object-contain" />
                 </div>
                 <button
+                  type="button"
                   onClick={() => setIsMobileOpen(false)}
-                  className="p-2 rounded-md text-slate-300 hover:text-white hover:bg-navy-800 transition-colors"
-                  title="Hide Menu"
-                  aria-label="Hide Menu"
+                  aria-label="Close navigation"
+                  className="p-1.5 text-slate-300 hover:text-white hover:bg-[#1C3552] rounded-[6px]"
                 >
-                  <X className="w-5 h-5" strokeWidth={1.75} />
+                  <X className="w-5 h-5" strokeWidth={1.6} />
                 </button>
               </div>
 
-              <button
-                onClick={() => {
-                  setIsMobileOpen(false);
-                  onOpenUpload();
-                }}
-                className="w-full flex items-center justify-center gap-2 bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm py-2.5 px-4 rounded-md transition-colors"
-              >
-                <Plus className="w-4 h-4" strokeWidth={2} />
-                Upload Receipt
-              </button>
-
-              {renderNavList(() => setIsMobileOpen(false))}
-            </div>
-
-            <div className="pt-4 mt-6 border-t border-navy-800">
-              <div className="bg-navy-800/80 border border-white/10 rounded-md p-3">
-                <div className="flex items-center justify-between text-xs mb-1">
-                  <span className="font-semibold text-white">Free Plan</span>
-                  <span className="text-slate-300 font-medium tabular-nums">20 / mo</span>
-                </div>
-                <p className="text-[11px] text-slate-400 mb-2.5">
-                  Unlimited uploads & tax-ready exports on Pro.
-                </p>
-                <NavLink
-                  to="/billing"
-                  onClick={() => setIsMobileOpen(false)}
-                  className="block text-center text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700 py-1.5 rounded-md transition-colors"
+              <div className="p-3 space-y-5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMobileOpen(false);
+                    onOpenUpload();
+                  }}
+                  className="w-full flex items-center justify-center gap-2 bg-[#087F5B] hover:bg-[#066649] text-white font-medium text-[13px] py-2 px-3 rounded-[6px]"
                 >
-                  Upgrade for ₹99/mo
-                </NavLink>
+                  <Plus className="w-4 h-4" strokeWidth={2} />
+                  Upload receipt
+                </button>
+
+                <nav className="space-y-5" aria-label="Mobile navigation">
+                  {renderSection('Workspace', workspaceItems, false, () => setIsMobileOpen(false))}
+                  {renderSection('Accounting', accountingItems, false, () => setIsMobileOpen(false))}
+                  {renderSection('Preferences', preferenceItems, false, () => setIsMobileOpen(false))}
+                  {renderSection('More', secondaryItems, false, () => setIsMobileOpen(false))}
+                  {adminItems.length > 0 && renderSection('Administration', adminItems, false, () => setIsMobileOpen(false))}
+                </nav>
               </div>
             </div>
           </div>

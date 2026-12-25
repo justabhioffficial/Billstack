@@ -166,24 +166,24 @@ export const AppDownloadModal: React.FC<AppDownloadModalProps> = ({ isOpen, onCl
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fadeIn">
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-lg w-full overflow-hidden space-y-0 relative">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0D1D2F]/60">
+      <div className="bg-white rounded-[6px] border border-[#DDE3EA] shadow-sm max-w-lg w-full overflow-hidden space-y-0 relative">
         {/* Header */}
-        <div className="p-6 bg-gradient-to-r from-indigo-900 via-indigo-800 to-slate-900 text-white flex items-center justify-between relative">
+        <div className="p-5 bg-[#14283F] text-white flex items-center justify-between border-b border-[#0D1D2F]">
           <div className="flex items-center space-x-3">
-            <div className="p-2.5 bg-white/10 rounded-xl text-indigo-300">
-              <Smartphone className="w-6 h-6" />
+            <div className="p-2 bg-[#1C3552] rounded-[6px] text-slate-200">
+              <Smartphone className="w-5 h-5" strokeWidth={1.6} />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-white">Get Dhanvarya App</h2>
-              <p className="text-xs text-indigo-200">Available on Web, Android, iOS & Desktop</p>
+              <h2 className="text-base font-semibold text-white">Install Dhanvarya</h2>
+              <p className="text-xs text-slate-300">Available on Web, Android, iOS, and Desktop</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-indigo-200 hover:text-white hover:bg-white/10 transition-colors"
+            className="p-1.5 rounded-[6px] text-slate-300 hover:text-white hover:bg-[#1C3552] transition-colors"
           >
-            <X className="w-5 h-5" />
+            <X className="w-5 h-5" strokeWidth={1.6} />
           </button>
         </div>
 
@@ -198,14 +198,14 @@ export const AppDownloadModal: React.FC<AppDownloadModalProps> = ({ isOpen, onCl
           )}
 
           {/* Quick Install Banner */}
-          <div className="p-4 bg-indigo-50 border border-indigo-100 rounded-xl flex items-center justify-between">
+          <div className="p-4 bg-[#F8FAFC] border border-[#DDE3EA] rounded-[6px] flex items-center justify-between">
             <div className="flex items-center space-x-3">
-              <div className="p-2 bg-indigo-600 text-white rounded-lg">
-                <Sparkles className="w-5 h-5" />
+              <div className="p-2 bg-[#14283F] text-white rounded-[6px]">
+                <Download className="w-4 h-4" strokeWidth={1.6} />
               </div>
               <div>
-                <div className="font-bold text-slate-900 text-sm">Progressive Web App (PWA)</div>
-                <div className="text-xs text-slate-500">Offline OCR camera scan & instant desktop shortcut</div>
+                <div className="font-semibold text-[#172B4D] text-[13px]">Progressive Web App (PWA)</div>
+                <div className="text-xs text-[#64748B]">Install directly for quick access on desktop or mobile</div>
               </div>
             </div>
             <button

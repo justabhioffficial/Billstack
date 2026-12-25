@@ -7,9 +7,9 @@ interface SeoHeadProps {
 }
 
 export const SeoHead: React.FC<SeoHeadProps> = ({
-  title = 'Dhanvarya — Smart Expense & Receipt Management SaaS for Indian Freelancers & Small Businesses',
-  description = 'Effortlessly capture receipts, extract total amounts and vendors with EasyOCR, track GST, identify spending patterns, and prepare CA audit reviews in seconds.',
-  keywords = 'receipt management, expense tracker, India GST calculator, freelancer expenses, EasyOCR bill scanner, Dhanvarya SaaS',
+  title = 'Dhanvarya — Financial & Expense Management',
+  description = 'Capture receipts, extract financial totals and tax breakdowns, track GST, and export accounting-ready reports.',
+  keywords = 'receipt management, expense tracker, India GST calculator, accounting expenses, invoice scanner, Dhanvarya',
 }) => {
   useEffect(() => {
     document.title = title;

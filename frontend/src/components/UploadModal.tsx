@@ -64,8 +64,8 @@ export const UploadModal: React.FC<UploadModalProps> = ({ isOpen, onClose, onSuc
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fadeIn">
-      <div className="bg-white rounded-xl max-w-lg w-full p-6 shadow-2xl border border-slate-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0D1D2F]/60">
+      <div className="bg-white rounded-[6px] max-w-lg w-full p-6 shadow-sm border border-[#DDE3EA]">
         {/* Header */}
         <div className="flex justify-between items-center pb-4 border-b border-slate-100">
           <div>

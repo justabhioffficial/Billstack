@@ -67,8 +67,8 @@ export const ExpenseIntelligencePage: React.FC = () => {
           {/* Header with Month Selector */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
             <div>
-              <h1 className="text-2xl font-bold text-slate-900">Monthly Expense Intelligence</h1>
-              <p className="text-slate-500 text-sm mt-1">Deep analysis of where your money went, MoM shifts, and organization health score.</p>
+              <h1 className="text-[26px] font-semibold text-[#172B4D] tracking-tight">Expense analysis</h1>
+              <p className="text-[#64748B] text-[13px] mt-1">Period spending summary, month-over-month changes, and categorization completeness.</p>
             </div>
             <div className="flex items-center space-x-3">
               <select
@@ -126,22 +126,22 @@ export const ExpenseIntelligencePage: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Expense Health Score */}
-                <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-                  <div className="text-slate-500 text-xs font-semibold uppercase tracking-wider flex items-center justify-between">
-                    <span>Expense Health Score</span>
-                    <ShieldCheck className="w-4 h-4 text-indigo-600" />
+                {/* Receipt completeness score */}
+                <div className="bg-white p-5 rounded-[6px] border border-[#DDE3EA]">
+                  <div className="text-[#64748B] text-[12px] font-medium flex items-center justify-between">
+                    <span>Receipt completeness</span>
+                    <ShieldCheck className="w-4 h-4 text-[#14283F]" strokeWidth={1.6} />
                   </div>
                   <div className="flex items-baseline space-x-2 mt-2">
-                    <span className="text-3xl font-extrabold text-indigo-600">{health?.score || 100}</span>
-                    <span className="text-slate-400 text-sm font-medium">/ 100</span>
-                    <span className={`text-xs px-2 py-0.5 rounded-full font-bold ml-2 ${
-                      (health?.score || 100) >= 85 ? 'bg-emerald-100 text-emerald-800' : (health?.score || 100) >= 70 ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-800'
+                    <span className="text-[28px] font-semibold text-[#172B4D] tabular-nums">{health?.score || 100}</span>
+                    <span className="text-[#8492A6] text-sm font-medium">/ 100</span>
+                    <span className={`text-[11px] px-2 py-0.5 rounded font-medium ml-2 border ${
+                      (health?.score || 100) >= 85 ? 'bg-[#EEF7F4] text-[#16794A] border-[#CFE7DC]' : (health?.score || 100) >= 70 ? 'bg-[#FDF6E7] text-[#B7791F] border-[#F0D9A8]' : 'bg-[#FDF0EF] text-[#B42318] border-[#F3C6C2]'
                     }`}>
-                      {health?.statusLabel || 'Excellent'}
+                      {health?.statusLabel || 'Complete'}
                     </span>
                   </div>
-                  <div className="w-full bg-slate-100 h-2 rounded-full mt-3 overflow-hidden">
+                  <div className="w-full bg-[#E8EDF2] h-1.5 rounded-sm mt-3 overflow-hidden">
                     <div
                       className={`h-full transition-all duration-500 ${
                         (health?.score || 100) >= 85 ? 'bg-emerald-500' : (health?.score || 100) >= 70 ? 'bg-amber-500' : 'bg-red-500'

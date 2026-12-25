@@ -6,7 +6,7 @@ import { UploadModal } from '../../components/UploadModal';
 import { SeoHead } from '../../components/SeoHead';
 import { referralApi } from '../../services/api';
 import { ReferralStats } from '../../types';
-import { Gift, Copy, Check, Users, Sparkles, Share2, ArrowRight } from 'lucide-react';
+import { Gift, Copy, Check, Users, CheckCircle2, Share2, ArrowRight } from 'lucide-react';
 
 export const ReferralPage: React.FC = () => {
   const [stats, setStats] = useState<ReferralStats | null>(null);
@@ -48,30 +48,30 @@ export const ReferralPage: React.FC = () => {
         <Sidebar onOpenUpload={() => setIsUploadOpen(true)} />
 
         <main className="flex-1 p-4 sm:p-6 md:p-8 space-y-8 pb-20 md:pb-8">
-          {/* Header Banner */}
-          <div className="bg-gradient-to-r from-indigo-600 to-purple-600 rounded-3xl p-6 sm:p-8 text-white shadow-lg relative overflow-hidden">
-            <div className="relative z-10 max-w-2xl space-y-3">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-white/20 backdrop-blur-md rounded-full text-xs font-semibold">
-                <Gift className="w-3.5 h-3.5" /> Viral Growth Referral Program
+          {/* Header Banner — Institutional Midnight Navy (no purple gradient!) */}
+          <div className="bg-[#14283F] rounded-[6px] p-6 sm:p-8 text-white border border-[#0D1D2F]">
+            <div className="max-w-2xl space-y-3">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#1C3552] border border-[#2A496B] rounded text-xs font-medium text-slate-200">
+                <Gift className="w-3.5 h-3.5" strokeWidth={1.6} /> Referral program
               </div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-                Invite Friends & Expand Your Receipt Allowance
+              <h1 className="text-[26px] font-semibold tracking-tight text-white">
+                Refer colleagues for bonus receipt credits
               </h1>
-              <p className="text-sm text-indigo-100">
-                Share Dhanvarya with freelancers and business owners. When your friend uploads their 1st receipt, you both unlock <strong>10 bonus receipt credits</strong>.
+              <p className="text-[14px] text-slate-300">
+                Share Dhanvarya with colleagues and business owners. When an invited account uploads its first receipt, both accounts receive <strong>10 additional receipt credits</strong>.
               </p>
 
               {/* Referral Link Box */}
               <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                <div className="flex-1 bg-white/10 backdrop-blur-md border border-white/20 rounded-xl px-4 py-2.5 text-xs font-mono truncate text-white">
+                <div className="flex-1 bg-[#0D1D2F] border border-[#2A496B] rounded-[6px] px-3.5 py-2 text-xs font-mono truncate text-slate-200">
                   {stats?.referralLink || 'Generating your unique referral link...'}
                 </div>
                 <button
                   onClick={handleCopyLink}
-                  className="px-5 py-2.5 bg-white text-indigo-700 hover:bg-indigo-50 font-bold text-xs rounded-xl shadow-md transition flex items-center justify-center gap-2 shrink-0"
+                  className="px-4 py-2 bg-[#087F5B] hover:bg-[#066649] text-white font-medium text-[13px] rounded-[6px] transition-colors flex items-center justify-center gap-2 shrink-0"
                 >
-                  {copied ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
-                  {copied ? 'Copied to Clipboard!' : 'Copy Invite Link'}
+                  {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                  {copied ? 'Link copied' : 'Copy invite link'}
                 </button>
               </div>
             </div>
@@ -91,7 +91,7 @@ export const ReferralPage: React.FC = () => {
             <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-2">
               <div className="flex items-center justify-between text-slate-500">
                 <span className="text-xs font-semibold uppercase text-emerald-600">Activated Referrals</span>
-                <Sparkles className="w-4 h-4 text-emerald-600" />
+                <CheckCircle2 className="w-4 h-4 text-[#16794A]" strokeWidth={1.6} />
               </div>
               <p className="text-3xl font-extrabold text-slate-900 dark:text-white">{stats?.activatedReferrals || 0}</p>
               <span className="text-xs text-emerald-600 font-medium">Uploaded 1st receipt</span>

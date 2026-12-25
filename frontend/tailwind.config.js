@@ -8,31 +8,47 @@ export default {
     extend: {
       colors: {
         brand: {
-          50: '#ecfdf5',
-          100: '#d1fae5',
-          200: '#a7f3d0',
-          500: '#10b981',
-          600: '#059669', // Primary emerald action button
-          700: '#047857',
-          900: '#064e3b',
+          50: '#eef7f4',
+          100: '#d7ece5',
+          200: '#b2dacb',
+          500: '#0d946c',
+          600: '#087f5b', // Deep Emerald primary action
+          700: '#066649', // Dark Emerald hover
+          900: '#044733',
         },
         navy: {
-          950: '#0b172a',
-          900: '#0f1f38', // Midnight navy sidebar
-          800: '#162947', // Subtle sidebar divider/hover
-          700: '#1e3a5f', // Chart navy
-          heading: '#0f2544', // Deep navy headings
+          950: '#0d1d2f',
+          900: '#14283f', // Midnight Navy sidebar & authority
+          800: '#1c3552', // Subtle sidebar hover / divider
+          700: '#24466b',
+          heading: '#172b4d', // Primary Ink
+        },
+        ink: '#172b4d',
+        surface: '#f5f7fa', // Application background
+        subtle: '#f8fafc', // Subtle surface
+        card: '#ffffff',
+        border: {
+          primary: '#dde3ea',
+          secondary: '#e8edf2',
+        },
+        semantic: {
+          success: '#16794a',
+          warning: '#b7791f',
+          error: '#b42318',
+          info: '#2457a7',
         },
         gold: {
-          100: '#f7f1e3',
-          500: '#c59b43', // Muted gold chart & accent
-          600: '#a88232',
+          100: '#f6f1e6',
+          500: '#b18a48', // Muted Gold accent
+          600: '#947136',
         },
-        surface: '#f5f7fa', // Cool off-white background
-        card: '#ffffff',
       },
       fontFamily: {
-        sans: ['Inter', 'IBM Plex Sans', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+        sans: ['"IBM Plex Sans"', 'Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
+      },
+      borderRadius: {
+        md: '6px',
+        lg: '6px',
       },
     },
   },

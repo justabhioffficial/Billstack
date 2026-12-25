@@ -5,7 +5,7 @@ import { MobileNav } from '../../components/MobileNav';
 import { UploadModal } from '../../components/UploadModal';
 import { askApi } from '../../services/api';
 import { AskQueryResponse } from '../../types';
-import { Search, Sparkles, Send, FileText, ArrowRight } from 'lucide-react';
+import { Search, MessageSquare, Send, FileText, ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 export const AskBillStackPage: React.FC = () => {
@@ -51,38 +51,38 @@ export const AskBillStackPage: React.FC = () => {
         <main className="flex-1 p-4 sm:p-6 md:p-8 space-y-6 pb-20 md:pb-8">
           <div className="space-y-6 max-w-5xl mx-auto">
             {/* Search Header */}
-            <div className="bg-white border border-slate-200 p-6 sm:p-8 rounded-xl shadow-xs space-y-6">
+            <div className="bg-white border border-[#DDE3EA] p-6 rounded-[6px] space-y-5">
               <div className="flex items-center space-x-3">
-                <div className="p-2.5 bg-indigo-50 rounded-lg text-indigo-600">
-                  <Sparkles className="w-6 h-6" />
+                <div className="p-2 bg-[#F8FAFC] border border-[#DDE3EA] rounded-[6px] text-[#14283F]">
+                  <MessageSquare className="w-5 h-5" strokeWidth={1.6} />
                 </div>
                 <div>
-                  <h1 className="text-xl font-bold text-slate-900 tracking-tight">Ask Dhanvarya</h1>
-                  <p className="text-slate-500 text-xs mt-0.5 font-medium">Natural language financial search across all your expense records.</p>
+                  <h1 className="text-[20px] font-semibold text-[#172B4D] tracking-tight">Ask Dhanvarya</h1>
+                  <p className="text-[#64748B] text-[13px] mt-0.5">Query your recorded receipts and expenses. Verify figures against the source receipt.</p>
                 </div>
               </div>
 
               <form onSubmit={(e) => handleSearch(e)} className="relative">
                 <div className="relative flex items-center">
-                  <Search className="w-5 h-5 text-slate-400 absolute left-4 pointer-events-none" />
+                  <Search className="w-4 h-4 text-[#8492A6] absolute left-3.5 pointer-events-none" strokeWidth={1.6} />
                   <input
                     type="text"
                     value={queryText}
                     onChange={(e) => setQueryText(e.target.value)}
-                    placeholder="Ask anything (e.g., 'How much did I spend on AWS in the last 6 months?')..."
-                    className="w-full pl-12 pr-28 py-3.5 bg-slate-50 text-slate-900 rounded-xl font-medium border border-slate-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
+                    placeholder="Ask a question (e.g., 'How much did I spend on AWS in the last 6 months?')"
+                    className="w-full pl-10 pr-24 py-2.5 bg-[#F8FAFC] text-[#172B4D] rounded-[6px] border border-[#DDE3EA] focus:bg-white focus:outline-none focus:border-[#14283F] text-[13px]"
                   />
                   <button
                     type="submit"
                     disabled={loading || !queryText.trim()}
-                    className="absolute right-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-200 text-white text-xs font-bold rounded-lg transition-colors flex items-center space-x-1.5 shadow-xs"
+                    className="absolute right-1.5 px-3.5 py-1.5 bg-[#087F5B] hover:bg-[#066649] disabled:bg-slate-200 disabled:text-slate-500 text-white text-[13px] font-medium rounded-[6px] transition-colors flex items-center space-x-1.5"
                   >
                     {loading ? (
                       <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
                     ) : (
                       <>
-                        <span>Ask</span>
-                        <Send className="w-3.5 h-3.5" />
+                        <span>Search</span>
+                        <Send className="w-3.5 h-3.5" strokeWidth={1.6} />
                       </>
                     )}
                   </button>
@@ -91,12 +91,12 @@ export const AskBillStackPage: React.FC = () => {
 
               {/* Sample Prompt Chips */}
               <div className="flex flex-wrap items-center gap-2 pt-1">
-                <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider mr-1">Suggestions:</span>
+                <span className="text-[12px] font-medium text-[#8492A6] mr-1">Examples:</span>
                 {sampleQueries.map((sample, idx) => (
                   <button
                     key={idx}
                     onClick={() => handleSearch(undefined, sample)}
-                    className="px-3 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-100 rounded-full text-xs font-semibold transition-colors"
+                    className="px-2.5 py-1 bg-[#F8FAFC] hover:bg-[#EEF2F6] text-[#172B4D] border border-[#DDE3EA] rounded-[6px] text-[12px] font-medium transition-colors"
                   >
                     {sample}
                   </button>

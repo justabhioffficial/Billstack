@@ -114,28 +114,28 @@ Generated on: ${new Date().toLocaleString()}
         >
           <div className="pt-4 space-y-4">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-              <div className="p-3.5 bg-white/80 backdrop-blur-xs border border-slate-200/80 rounded-lg shadow-2xs">
-                <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Weekly Total</span>
-                <p className="text-lg font-extrabold text-slate-900 mt-1">₹{weekly.totalWeeklySpent.toLocaleString('en-IN')}</p>
+              <div className="p-3.5 bg-[#F8FAFC] border border-[#DDE3EA] rounded-[6px]">
+                <span className="text-[11px] font-medium text-[#64748B]">Weekly total</span>
+                <p className="text-lg font-semibold text-[#172B4D] tabular-nums mt-1">₹{weekly.totalWeeklySpent.toLocaleString('en-IN')}</p>
               </div>
 
-              <div className="p-3.5 bg-white/80 backdrop-blur-xs border border-slate-200/80 rounded-lg shadow-2xs">
-                <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Transactions</span>
-                <p className="text-lg font-extrabold text-slate-900 mt-1">{weekly.totalWeeklyTransactions}</p>
+              <div className="p-3.5 bg-[#F8FAFC] border border-[#DDE3EA] rounded-[6px]">
+                <span className="text-[11px] font-medium text-[#64748B]">Transactions</span>
+                <p className="text-lg font-semibold text-[#172B4D] tabular-nums mt-1">{weekly.totalWeeklyTransactions}</p>
               </div>
 
-              <div className="p-3.5 bg-white/80 backdrop-blur-xs border border-slate-200/80 rounded-lg shadow-2xs">
-                <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Top Category</span>
-                <p className="text-sm font-bold text-slate-900 mt-1 truncate">{weekly.topCategoryName}</p>
+              <div className="p-3.5 bg-[#F8FAFC] border border-[#DDE3EA] rounded-[6px]">
+                <span className="text-[11px] font-medium text-[#64748B]">Largest category</span>
+                <p className="text-sm font-semibold text-[#172B4D] mt-1 truncate">{weekly.topCategoryName}</p>
               </div>
 
-              <div className="p-3.5 bg-white/80 backdrop-blur-xs border border-slate-200/80 rounded-lg shadow-2xs">
-                <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Top Vendor</span>
-                <p className="text-sm font-bold text-slate-900 mt-1 truncate">{weekly.largestExpenseVendor}</p>
+              <div className="p-3.5 bg-[#F8FAFC] border border-[#DDE3EA] rounded-[6px]">
+                <span className="text-[11px] font-medium text-[#64748B]">Top vendor</span>
+                <p className="text-sm font-semibold text-[#172B4D] mt-1 truncate">{weekly.largestExpenseVendor}</p>
               </div>
             </div>
 
-            <div className="p-3.5 bg-indigo-50/80 border border-indigo-100 rounded-lg text-xs text-indigo-950 font-medium flex items-start gap-2.5 shadow-2xs">
+            <div className="p-3.5 bg-[#F8FAFC] border border-[#DDE3EA] rounded-[6px] text-xs text-[#172B4D] font-medium flex items-start gap-2.5">
               <Lightbulb className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
               <span className="leading-relaxed font-semibold text-slate-800">{weekly.weeklySummaryInsight}</span>
             </div>
