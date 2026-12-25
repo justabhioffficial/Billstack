@@ -14,6 +14,8 @@ export const AppDownloadModal: React.FC<AppDownloadModalProps> = ({ isOpen, onCl
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [isInstalled, setIsInstalled] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [apkCopied, setApkCopied] = useState(false);
+  const [apkStarted, setApkStarted] = useState(false);
   const [showInstructions, setShowInstructions] = useState(false);
 
   const currentUrl = typeof window !== 'undefined' ? window.location.origin : 'https://dhanvarya-604b9.web.app';
@@ -55,6 +57,12 @@ export const AppDownloadModal: React.FC<AppDownloadModalProps> = ({ isOpen, onCl
     navigator.clipboard.writeText(currentUrl);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleCopyApkLink = () => {
+    navigator.clipboard.writeText(APK_DOWNLOAD_URL);
+    setApkCopied(true);
+    setTimeout(() => setApkCopied(false), 2000);
   };
 
   const handleShareApp = async () => {
@@ -133,23 +141,39 @@ export const AppDownloadModal: React.FC<AppDownloadModalProps> = ({ isOpen, onCl
               <a
                 href={APK_DOWNLOAD_URL}
                 download="Dhanvarya.apk"
-                onClick={() => analytics.trackAppDownload('android_apk')}
-                className="w-full p-3.5 rounded-[6px] border border-[#087F5B] hover:bg-[#EEF7F4] bg-white flex items-center justify-between transition-colors"
+                onClick={() => {
+                  analytics.trackAppDownload('android_apk');
+                  setApkStarted(true);
+                }}
+                className="w-full p-3.5 rounded-[6px] border border-[#087F5B] hover:bg-[#EEF7F4] bg-white flex items-center gap-3 text-left transition-colors"
               >
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-[6px] bg-[#EEF7F4] flex items-center justify-center shrink-0">
-                    <Download className="w-4 h-4 text-[#087F5B]" strokeWidth={1.9} />
-                  </div>
-                  <div>
-                    <div className="text-[13px] font-semibold text-[#172B4D]">Download Android APK</div>
-                    <div className="text-[11px] text-[#64748B]">Signed installer · 1.7 MB · Android 8+</div>
-                  </div>
+                <div className="w-9 h-9 rounded-[6px] bg-[#EEF7F4] flex items-center justify-center shrink-0">
+                  <Download className="w-4 h-4 text-[#087F5B]" strokeWidth={1.9} />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="text-[13px] font-semibold text-[#172B4D]">Download Android APK</div>
+                  <div className="text-[11px] text-[#64748B]">Signed installer · 1.7 MB · Android 8+</div>
                 </div>
                 <Download className="w-4 h-4 text-[#087F5B] shrink-0" strokeWidth={1.7} />
               </a>
-              <p className="text-[11px] text-[#64748B] leading-snug px-0.5">
-                If tapping <strong>Open</strong> in Chrome closes immediately, open your <strong>Files</strong> app → <strong>Downloads</strong> → <strong>Dhanvarya.apk</strong> (and allow <em>Install unknown apps</em> if prompted).
-              </p>
+
+              {apkStarted && (
+                <div className="p-2.5 rounded-[6px] bg-[#EEF7F4] border border-[#B2DACB] text-[11px] text-[#14283F] leading-snug">
+                  <strong>Download started.</strong> Check your browser downloads or <strong>Files → Downloads → Dhanvarya.apk</strong>. If this viewer blocks installers, copy the link below and open it in <strong>Chrome</strong> on Android.
+                </div>
+              )}
+
+              <div className="flex items-center justify-between gap-2 text-[11px] text-[#64748B] px-0.5">
+                <span className="truncate">Direct link for Android Chrome</span>
+                <button
+                  type="button"
+                  onClick={handleCopyApkLink}
+                  className="shrink-0 px-2.5 py-1 bg-white border border-[#DDE3EA] hover:border-[#14283F] text-[#172B4D] font-medium rounded-[6px] inline-flex items-center gap-1"
+                >
+                  {apkCopied ? <Check className="w-3 h-3 text-[#16794A]" /> : <Copy className="w-3 h-3" />}
+                  {apkCopied ? 'Copied' : 'Copy APK link'}
+                </button>
+              </div>
             </div>
           )}
 
